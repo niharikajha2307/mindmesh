@@ -1,0 +1,10 @@
+class: MissionClue
+table: mission_clue
+fields:
+  missionId: int, relation(parent=mission, onDelete=Cascade)
+  slotNumber: int
+  text: String
+indexes:
+  mission_clue_slot_unique_idx:
+    fields: missionId, slotNumber
+    unique: true

@@ -1,0 +1,6 @@
+class: JoinRoomResponse
+fields:
+  room: RoomSnapshot
+  playerId: int
+  playerToken: String
+  isHost: bool

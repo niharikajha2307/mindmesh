@@ -1,0 +1,11 @@
+class: RoomPlayer
+table: room_player
+fields:
+  roomId: int, relation(parent=game_room, onDelete=Cascade)
+  nickname: String
+  token: String?, unique, scope=serverOnly
+  isHost: bool, default=false
+  joinedAt: DateTime, default=now
+indexes:
+  room_player_room_idx:
+    fields: roomId

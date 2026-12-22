@@ -17,6 +17,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
+import '../game/game_endpoint.dart' as _im5t12sm;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
 
 class Endpoints extends _is.EndpointDispatch {
@@ -42,6 +43,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'jwtRefresh',
+          null,
+        ),
+      'game': _im5t12sm.GameEndpoint()
+        ..initialize(
+          server,
+          'game',
           null,
         ),
       'greeting': _il624ik7.GreetingEndpoint()
@@ -342,6 +349,96 @@ class Endpoints extends _is.EndpointDispatch {
                         session,
                         refreshToken: params['refreshToken'],
                       ),
+        ),
+      },
+    );
+    connectors['game'] = _is.EndpointConnector(
+      name: 'game',
+      endpoint: endpoints['game']!,
+      methodConnectors: {
+        'listMissions': _is.MethodConnector(
+          name: 'listMissions',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['game'] as _im5t12sm.GameEndpoint)
+                  .listMissions(session),
+        ),
+        'createRoom': _is.MethodConnector(
+          name: 'createRoom',
+          params: {
+            'nickname': _is.ParameterDescription(
+              name: 'nickname',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'missionId': _is.ParameterDescription(
+              name: 'missionId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['game'] as _im5t12sm.GameEndpoint).createRoom(
+                    session,
+                    params['nickname'],
+                    params['missionId'],
+                  ),
+        ),
+        'joinRoom': _is.MethodConnector(
+          name: 'joinRoom',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'nickname': _is.ParameterDescription(
+              name: 'nickname',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['game'] as _im5t12sm.GameEndpoint).joinRoom(
+                session,
+                params['code'],
+                params['nickname'],
+              ),
+        ),
+        'getRoomState': _is.MethodConnector(
+          name: 'getRoomState',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'playerToken': _is.ParameterDescription(
+              name: 'playerToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['game'] as _im5t12sm.GameEndpoint).getRoomState(
+                    session,
+                    params['code'],
+                    params['playerToken'],
+                  ),
         ),
       },
     );

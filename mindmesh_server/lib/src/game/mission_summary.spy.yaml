@@ -1,0 +1,7 @@
+class: MissionSummary
+fields:
+  id: int
+  slug: String
+  title: String
+  question: String
+  options: List<String>

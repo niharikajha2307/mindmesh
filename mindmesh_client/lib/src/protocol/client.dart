@@ -12,6 +12,12 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
+import 'package:mindmesh_client/src/protocol/game/join_room_response.dart'
+    as _ipqd8wcw;
+import 'package:mindmesh_client/src/protocol/game/mission_summary.dart'
+    as _iqc8hfvq;
+import 'package:mindmesh_client/src/protocol/game/room_snapshot.dart'
+    as _i6wlns7b;
 import 'package:mindmesh_client/src/protocol/greetings/greeting.dart'
     as _i2h3fwgn;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
@@ -352,6 +358,64 @@ class EndpointJwtRefresh extends _iacc.EndpointRefreshJwtTokens {
       );
 }
 
+/// Manages MindMesh rooms, anonymous players, and waiting room state.
+/// {@category Endpoint}
+class EndpointGame extends _isc.EndpointRef {
+  EndpointGame(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'game';
+
+  /// Lists all available missions without exposing any correct answer.
+  _ida.Future<List<_iqc8hfvq.MissionSummary>> listMissions() =>
+      caller.callServerEndpoint<List<_iqc8hfvq.MissionSummary>>(
+        'game',
+        'listMissions',
+        {},
+      );
+
+  /// Creates a new waiting room for [missionId] with the caller as host.
+  _ida.Future<_ipqd8wcw.JoinRoomResponse> createRoom(
+    String nickname,
+    int missionId,
+  ) => caller.callServerEndpoint<_ipqd8wcw.JoinRoomResponse>(
+    'game',
+    'createRoom',
+    {
+      'nickname': nickname,
+      'missionId': missionId,
+    },
+  );
+
+  /// Joins an existing lobby room using a 4-letter [code] and [nickname].
+  ///
+  /// Brand-new players are rejected once a mission has started or finished.
+  _ida.Future<_ipqd8wcw.JoinRoomResponse> joinRoom(
+    String code,
+    String nickname,
+  ) => caller.callServerEndpoint<_ipqd8wcw.JoinRoomResponse>(
+    'game',
+    'joinRoom',
+    {
+      'code': code,
+      'nickname': nickname,
+    },
+  );
+
+  /// Returns the current room state for a verified member of [code].
+  _ida.Future<_i6wlns7b.RoomSnapshot> getRoomState(
+    String code,
+    String playerToken,
+  ) => caller.callServerEndpoint<_i6wlns7b.RoomSnapshot>(
+    'game',
+    'getRoomState',
+    {
+      'code': code,
+      'playerToken': playerToken,
+    },
+  );
+}
+
 /// This is an example endpoint that returns a greeting message through
 /// its [hello] method.
 /// {@category Endpoint}
@@ -412,6 +476,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointJwtRefresh jwtRefresh = EndpointJwtRefresh(this);
 
+  late final EndpointGame game = EndpointGame(this);
+
   late final EndpointGreeting greeting = EndpointGreeting(this);
 
   late final Modules modules = Modules(this);
@@ -420,6 +486,7 @@ class Client extends _isc.ServerpodClientShared {
   Map<String, _isc.EndpointRef> get endpointRefLookup => {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
+    'game': game,
     'greeting': greeting,
   };
 

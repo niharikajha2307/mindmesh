@@ -1,0 +1,8 @@
+class: Mission
+table: mission
+fields:
+  slug: String, unique
+  title: String
+  question: String
+  options: List<String>
+  correctOptionIndex: int?, scope=serverOnly

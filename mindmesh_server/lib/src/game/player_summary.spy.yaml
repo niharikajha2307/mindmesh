@@ -1,0 +1,6 @@
+class: PlayerSummary
+fields:
+  id: int
+  nickname: String
+  isHost: bool
+  joinedAt: DateTime

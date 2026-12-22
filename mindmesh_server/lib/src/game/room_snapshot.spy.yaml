@@ -1,0 +1,9 @@
+class: RoomSnapshot
+fields:
+  roomId: int
+  code: String
+  status: RoomStatus
+  mission: MissionSummary
+  players: List<PlayerSummary>
+  maxPlayers: int
+  createdAt: DateTime

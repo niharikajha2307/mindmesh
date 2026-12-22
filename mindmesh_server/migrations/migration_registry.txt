@@ -5,3 +5,4 @@
 ### the conflict by removing and recreating the conflicting migration.
 
 20261222162750695
+20261222194248304-feature1-rooms

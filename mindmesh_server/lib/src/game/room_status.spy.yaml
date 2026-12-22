@@ -1,0 +1,5 @@
+enum: RoomStatus
+values:
+  - lobby
+  - playing
+  - finished

@@ -1,0 +1,11 @@
+class: GameRoom
+table: game_room
+fields:
+  code: String, unique
+  missionId: int, relation(parent=mission)
+  status: RoomStatus, default=lobby
+  hostPlayerId: int?
+  selectedOptionIndex: int?
+  isCorrect: bool?
+  finishedAt: DateTime?
+  createdAt: DateTime, default=now

@@ -13,5 +13,10 @@ emailIdp:
   - hasAccount:
 jwtRefresh:
   - refreshAccessToken:
+game:
+  - listMissions:
+  - createRoom:
+  - joinRoom:
+  - getRoomState:
 greeting:
   - hello:

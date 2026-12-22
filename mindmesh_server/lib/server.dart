@@ -5,6 +5,7 @@ import 'package:serverpod_auth_idp_server/providers/email.dart';
 import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 
 import 'src/cache_busting.dart';
+import 'src/game/mission_seeder.dart';
 import 'src/generated/serverpod.dart';
 import 'src/web/routes/app_config_route.dart';
 
@@ -102,4 +103,12 @@ void run(List<String> args) async {
 
   // Start the server.
   await pod.start();
+
+  // Seed the built-in MindMesh missions idempotently on startup.
+  try {
+    await pod.withSession(MissionSeeder.seed);
+  } catch (e, stackTrace) {
+    stderr.writeln('Warning: failed to seed MindMesh missions: $e');
+    stderr.writeln(stackTrace);
+  }
 }
