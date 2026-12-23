@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mindmesh_server/src/game/mission_seeder.dart';
 import 'package:mindmesh_server/src/generated/protocol.dart';
 import 'package:test/test.dart';
@@ -62,23 +64,47 @@ void main() {
           host.room.code,
           guest.playerToken,
         );
-        await flushEventQueue();
 
-        final events = stream.take(2).toList();
-        await endpoints.game.shareClue(
-          sessionBuilder,
-          host.room.code,
-          host.playerToken,
-          hostClues.first.assignedClueId,
+        final firstSnapshot = Completer<RoomSnapshot>();
+        final secondSnapshot = Completer<RoomSnapshot>();
+        final subscription = stream.listen(
+          (snapshot) {
+            if (!firstSnapshot.isCompleted) {
+              firstSnapshot.complete(snapshot);
+            } else if (!secondSnapshot.isCompleted) {
+              secondSnapshot.complete(snapshot);
+            }
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (!firstSnapshot.isCompleted) {
+              firstSnapshot.completeError(error, stackTrace);
+            } else if (!secondSnapshot.isCompleted) {
+              secondSnapshot.completeError(error, stackTrace);
+            }
+          },
         );
 
-        final snapshots = await events;
-        expect(snapshots.first.sharedClues, isEmpty);
-        expect(snapshots.last.sharedClues, hasLength(1));
-        expect(
-          snapshots.last.sharedClues.first.slotNumber,
-          hostClues.first.slotNumber,
-        );
+        try {
+          // Wait until watchRoom finishes its DB reads and subscribes.
+          final initial = await firstSnapshot.future;
+          expect(initial.sharedClues, isEmpty);
+
+          await endpoints.game.shareClue(
+            sessionBuilder,
+            host.room.code,
+            host.playerToken,
+            hostClues.first.assignedClueId,
+          );
+
+          final updated = await secondSnapshot.future;
+          expect(updated.sharedClues, hasLength(1));
+          expect(
+            updated.sharedClues.first.slotNumber,
+            hostClues.first.slotNumber,
+          );
+        } finally {
+          await subscription.cancel();
+        }
       },
     );
 
