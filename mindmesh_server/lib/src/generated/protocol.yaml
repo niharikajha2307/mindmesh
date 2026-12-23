@@ -20,5 +20,7 @@ game:
   - getRoomState:
   - startMission:
   - getMyClues:
+  - shareClue:
+  - watchRoom:
 greeting:
   - hello:

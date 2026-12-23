@@ -6,4 +6,6 @@ fields:
   mission: MissionSummary
   players: List<PlayerSummary>
   maxPlayers: int
+  sharedClues: List<ClueView>
+  totalClues: int
   createdAt: DateTime

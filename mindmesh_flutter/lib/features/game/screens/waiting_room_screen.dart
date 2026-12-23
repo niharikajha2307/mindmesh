@@ -1,5 +1,3 @@
-import 'dart:async';
-
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -10,35 +8,13 @@ import 'package:mindmesh_client/mindmesh_client.dart';
 import '../../../theme/mindmesh_theme.dart';
 import '../providers/game_providers.dart';
 
-/// Displays the room's 4-letter join code, mission info, and waiting players.
-class WaitingRoomScreen extends ConsumerStatefulWidget {
+/// Displays the room's 4-letter join code, mission info, and live player list.
+class WaitingRoomScreen extends ConsumerWidget {
   const WaitingRoomScreen({super.key});
 
-  @override
-  ConsumerState<WaitingRoomScreen> createState() => _WaitingRoomScreenState();
-}
-
-class _WaitingRoomScreenState extends ConsumerState<WaitingRoomScreen> {
-  Timer? _pollTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    // Lightweight polling keeps the waiting list fresh until streaming is added in Feature 3.
-    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      ref.read(roomSessionProvider.notifier).refreshRoom(silent: true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _pollTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _copyCode(String code) async {
+  Future<void> _copyCode(BuildContext context, String code) async {
     await Clipboard.setData(ClipboardData(text: code));
-    if (!mounted) return;
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Room code $code copied.'),
@@ -48,7 +24,7 @@ class _WaitingRoomScreenState extends ConsumerState<WaitingRoomScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(roomSessionProvider);
     if (session == null) return const SizedBox.shrink();
 
@@ -61,6 +37,12 @@ class _WaitingRoomScreenState extends ConsumerState<WaitingRoomScreen> {
       appBar: AppBar(
         title: const Text('Waiting Room'),
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Center(
+              child: _LiveBadge(connected: session.isLiveConnected),
+            ),
+          ),
           IconButton(
             tooltip: 'Refresh players',
             onPressed: session.isRefreshing
@@ -85,7 +67,7 @@ class _WaitingRoomScreenState extends ConsumerState<WaitingRoomScreen> {
               children: [
                 _CodeCard(
                   code: room.code,
-                  onCopy: () => _copyCode(room.code),
+                  onCopy: () => _copyCode(context, room.code),
                 ),
                 const SizedBox(height: 16),
                 Card(
@@ -292,6 +274,44 @@ class _WaitingRoomScreenState extends ConsumerState<WaitingRoomScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LiveBadge extends StatelessWidget {
+  const _LiveBadge({required this.connected});
+
+  final bool connected;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = connected ? MindMeshTheme.success : const Color(0xFFF59E0B);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            connected ? 'LIVE' : 'SYNC',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.9,
+            ),
+          ),
+        ],
       ),
     );
   }

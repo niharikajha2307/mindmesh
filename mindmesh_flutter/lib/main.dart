@@ -22,10 +22,13 @@ class MindMeshApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final restore = ref.watch(sessionRestoreProvider);
     final session = ref.watch(roomSessionProvider);
 
     Widget home;
-    if (session == null) {
+    if (restore.isLoading) {
+      home = const _RestoringScreen();
+    } else if (session == null) {
       home = const HomeScreen();
     } else if (session.room.status == RoomStatus.lobby) {
       home = const WaitingRoomScreen();
@@ -40,6 +43,29 @@ class MindMeshApp extends ConsumerWidget {
       darkTheme: MindMeshTheme.dark(),
       themeMode: ThemeMode.dark,
       home: home,
+    );
+  }
+}
+
+class _RestoringScreen extends StatelessWidget {
+  const _RestoringScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text(
+              'Rejoining your room...',
+              style: TextStyle(color: MindMeshTheme.textSecondary),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

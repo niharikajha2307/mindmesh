@@ -359,7 +359,7 @@ class EndpointJwtRefresh extends _iacc.EndpointRefreshJwtTokens {
       );
 }
 
-/// Manages MindMesh rooms, anonymous players, and waiting room state.
+/// Manages MindMesh rooms, anonymous players, clue dealing, and live board sync.
 /// {@category Endpoint}
 class EndpointGame extends _isc.EndpointRef {
   EndpointGame(_isc.EndpointCaller caller) : super(caller);
@@ -441,6 +441,42 @@ class EndpointGame extends _isc.EndpointRef {
       'playerToken': playerToken,
     },
   );
+
+  /// Reveals one of the calling member's secret clues on the live shared board.
+  _ida.Future<_i6wlns7b.RoomSnapshot> shareClue(
+    String code,
+    String playerToken,
+    int assignedClueId,
+  ) => caller.callServerEndpoint<_i6wlns7b.RoomSnapshot>(
+    'game',
+    'shareClue',
+    {
+      'code': code,
+      'playerToken': playerToken,
+      'assignedClueId': assignedClueId,
+    },
+  );
+
+  /// Streams the current DB state immediately and then all live room updates.
+  ///
+  /// Existing room members reconnecting with their token always receive the
+  /// latest committed state from PostgreSQL first.
+  _ida.Stream<_i6wlns7b.RoomSnapshot> watchRoom(
+    String code,
+    String playerToken,
+  ) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_i6wlns7b.RoomSnapshot>,
+        _i6wlns7b.RoomSnapshot
+      >(
+        'game',
+        'watchRoom',
+        {
+          'code': code,
+          'playerToken': playerToken,
+        },
+        {},
+      );
 }
 
 /// This is an example endpoint that returns a greeting message through

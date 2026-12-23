@@ -490,6 +490,64 @@ class Endpoints extends _is.EndpointDispatch {
                     params['playerToken'],
                   ),
         ),
+        'shareClue': _is.MethodConnector(
+          name: 'shareClue',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'playerToken': _is.ParameterDescription(
+              name: 'playerToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'assignedClueId': _is.ParameterDescription(
+              name: 'assignedClueId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['game'] as _im5t12sm.GameEndpoint).shareClue(
+                    session,
+                    params['code'],
+                    params['playerToken'],
+                    params['assignedClueId'],
+                  ),
+        ),
+        'watchRoom': _is.MethodStreamConnector(
+          name: 'watchRoom',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'playerToken': _is.ParameterDescription(
+              name: 'playerToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['game'] as _im5t12sm.GameEndpoint).watchRoom(
+                session,
+                params['code'],
+                params['playerToken'],
+              ),
+        ),
       },
     );
     connectors['greeting'] = _is.EndpointConnector(

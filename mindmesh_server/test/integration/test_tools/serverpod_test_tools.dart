@@ -860,6 +860,80 @@ class _GameEndpoint {
       }
     });
   }
+
+  _ida.Future<_icg40dmv.RoomSnapshot> shareClue(
+    _ist.TestSessionBuilder sessionBuilder,
+    String code,
+    String playerToken,
+    int assignedClueId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'game',
+            method: 'shareClue',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'game',
+          methodName: 'shareClue',
+          parameters: _ist.testObjectToJson({
+            'code': code,
+            'playerToken': playerToken,
+            'assignedClueId': assignedClueId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_icg40dmv.RoomSnapshot>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Stream<_icg40dmv.RoomSnapshot> watchRoom(
+    _ist.TestSessionBuilder sessionBuilder,
+    String code,
+    String playerToken,
+  ) {
+    var _localTestStreamManager =
+        _ist.TestStreamManager<_icg40dmv.RoomSnapshot>();
+    _ist.callStreamFunctionAndHandleExceptions(
+      () async {
+        var _localUniqueSession =
+            (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+              endpoint: 'game',
+              method: 'watchRoom',
+            );
+        var _localCallContext = await _endpointDispatch
+            .getMethodStreamCallContext(
+              createSessionCallback: (_) => _localUniqueSession,
+              endpointPath: 'game',
+              methodName: 'watchRoom',
+              arguments: {
+                'code': code,
+                'playerToken': playerToken,
+              },
+              requestedInputStreams: [],
+              serializationManager: _serializationManager,
+            );
+        await _localTestStreamManager.callStreamMethod(
+          _localCallContext,
+          _localUniqueSession,
+          {},
+        );
+      },
+      _localTestStreamManager.outputStreamController,
+    );
+    return _localTestStreamManager.outputStreamController.stream;
+  }
 }
 
 class _GreetingEndpoint {

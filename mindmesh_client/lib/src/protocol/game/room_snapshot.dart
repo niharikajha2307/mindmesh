@@ -12,6 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:mindmesh_client/src/protocol/protocol.dart' as _in8wh0e2;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import '../game/clue_view.dart' as _ixy8qkkl;
 import '../game/mission_summary.dart' as _i7rdjeqs;
 import '../game/player_summary.dart' as _iwwq5fj9;
 import '../game/room_status.dart' as _ir0hoo7j;
@@ -25,6 +26,8 @@ abstract class RoomSnapshot
     required this.mission,
     required this.players,
     required this.maxPlayers,
+    required this.sharedClues,
+    required this.totalClues,
     required this.createdAt,
   });
 
@@ -35,6 +38,8 @@ abstract class RoomSnapshot
     required _i7rdjeqs.MissionSummary mission,
     required List<_iwwq5fj9.PlayerSummary> players,
     required int maxPlayers,
+    required List<_ixy8qkkl.ClueView> sharedClues,
+    required int totalClues,
     required DateTime createdAt,
   }) = _RoomSnapshotImpl;
 
@@ -52,6 +57,10 @@ abstract class RoomSnapshot
         jsonSerialization['players'],
       ),
       maxPlayers: jsonSerialization['maxPlayers'] as int,
+      sharedClues: _in8wh0e2.Protocol().deserialize<List<_ixy8qkkl.ClueView>>(
+        jsonSerialization['sharedClues'],
+      ),
+      totalClues: jsonSerialization['totalClues'] as int,
       createdAt: _isc.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
       ),
@@ -70,6 +79,10 @@ abstract class RoomSnapshot
 
   int maxPlayers;
 
+  List<_ixy8qkkl.ClueView> sharedClues;
+
+  int totalClues;
+
   DateTime createdAt;
 
   /// Returns a shallow copy of this [RoomSnapshot]
@@ -82,6 +95,8 @@ abstract class RoomSnapshot
     _i7rdjeqs.MissionSummary? mission,
     List<_iwwq5fj9.PlayerSummary>? players,
     int? maxPlayers,
+    List<_ixy8qkkl.ClueView>? sharedClues,
+    int? totalClues,
     DateTime? createdAt,
   });
   @override
@@ -94,6 +109,8 @@ abstract class RoomSnapshot
       'mission': mission.toJson(),
       'players': players.toJson(valueToJson: (v) => v.toJson()),
       'maxPlayers': maxPlayers,
+      'sharedClues': sharedClues.toJson(valueToJson: (v) => v.toJson()),
+      'totalClues': totalClues,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -108,6 +125,10 @@ abstract class RoomSnapshot
       'mission': mission.toJsonForProtocol(),
       'players': players.toJson(valueToJson: (v) => v.toJsonForProtocol()),
       'maxPlayers': maxPlayers,
+      'sharedClues': sharedClues.toJson(
+        valueToJson: (v) => v.toJsonForProtocol(),
+      ),
+      'totalClues': totalClues,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -126,6 +147,8 @@ class _RoomSnapshotImpl extends RoomSnapshot {
     required _i7rdjeqs.MissionSummary mission,
     required List<_iwwq5fj9.PlayerSummary> players,
     required int maxPlayers,
+    required List<_ixy8qkkl.ClueView> sharedClues,
+    required int totalClues,
     required DateTime createdAt,
   }) : super._(
          roomId: roomId,
@@ -134,6 +157,8 @@ class _RoomSnapshotImpl extends RoomSnapshot {
          mission: mission,
          players: players,
          maxPlayers: maxPlayers,
+         sharedClues: sharedClues,
+         totalClues: totalClues,
          createdAt: createdAt,
        );
 
@@ -148,6 +173,8 @@ class _RoomSnapshotImpl extends RoomSnapshot {
     _i7rdjeqs.MissionSummary? mission,
     List<_iwwq5fj9.PlayerSummary>? players,
     int? maxPlayers,
+    List<_ixy8qkkl.ClueView>? sharedClues,
+    int? totalClues,
     DateTime? createdAt,
   }) {
     return RoomSnapshot(
@@ -157,6 +184,9 @@ class _RoomSnapshotImpl extends RoomSnapshot {
       mission: mission ?? this.mission.copyWith(),
       players: players ?? this.players.map((e0) => e0.copyWith()).toList(),
       maxPlayers: maxPlayers ?? this.maxPlayers,
+      sharedClues:
+          sharedClues ?? this.sharedClues.map((e0) => e0.copyWith()).toList(),
+      totalClues: totalClues ?? this.totalClues,
       createdAt: createdAt ?? this.createdAt,
     );
   }

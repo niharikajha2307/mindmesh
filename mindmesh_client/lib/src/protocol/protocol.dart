@@ -88,6 +88,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_izw8z7ou.Greeting?>,
           _isc.getType<List<String>>,
           _isc.getType<List<_im47g8mw.PlayerSummary>>,
+          _isc.getType<List<_izprtszv.ClueView>>,
           _isc.getType<List<_iqc8hfvq.MissionSummary>>,
           _isc.getType<List<_i4i4ggv4.ClueView>>,
         ],
@@ -224,6 +225,12 @@ class Protocol extends _isc.SerializationManager
     if (t == List<_im47g8mw.PlayerSummary>) {
       return (data as List)
               .map((e) => deserialize<_im47g8mw.PlayerSummary>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_izprtszv.ClueView>) {
+      return (data as List)
+              .map((e) => deserialize<_izprtszv.ClueView>(e))
               .toList()
           as T;
     }

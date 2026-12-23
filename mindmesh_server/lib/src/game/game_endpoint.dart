@@ -5,14 +5,17 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 
-/// Manages MindMesh rooms, anonymous players, and waiting room state.
+/// Manages MindMesh rooms, anonymous players, clue dealing, and live board sync.
 class GameEndpoint extends Endpoint {
   static const int maxPlayersPerRoom = 5;
+  static const int totalMissionClues = 4;
   static const int _roomCodeLength = 4;
   static const int _maxCodeAttempts = 20;
   static const String _codeAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   static final Random _random = Random.secure();
   static final RegExp _roomCodePattern = RegExp(r'^[A-Z]{4}$');
+
+  static String _roomChannel(int roomId) => 'room:$roomId';
 
   /// Lists all available missions without exposing any correct answer.
   Future<List<MissionSummary>> listMissions(Session session) async {
@@ -74,6 +77,7 @@ class GameEndpoint extends Endpoint {
         room,
         mission: mission,
         players: [host],
+        sharedClues: const [],
         transaction: tx,
       );
 
@@ -97,7 +101,7 @@ class GameEndpoint extends Endpoint {
     final cleanCode = _normalizeRoomCode(code);
     final cleanName = _validateNickname(nickname);
 
-    return session.db.transaction((tx) async {
+    final response = await session.db.transaction((tx) async {
       final room = await GameRoom.db.findFirstRow(
         session,
         where: (t) => t.code.equals(cleanCode),
@@ -154,6 +158,7 @@ class GameEndpoint extends Endpoint {
         session,
         room,
         players: [...existingPlayers, player],
+        sharedClues: const [],
         transaction: tx,
       );
 
@@ -164,6 +169,9 @@ class GameEndpoint extends Endpoint {
         isHost: false,
       );
     });
+
+    await _broadcastSnapshot(session, response.room);
+    return response;
   }
 
   /// Returns the current room state for a verified member of [code].
@@ -196,7 +204,7 @@ class GameEndpoint extends Endpoint {
   ) async {
     final cleanCode = _normalizeRoomCode(code);
 
-    return session.db.transaction((tx) async {
+    final snapshot = await session.db.transaction((tx) async {
       final room = await GameRoom.db.findFirstRow(
         session,
         where: (t) => t.code.equals(cleanCode),
@@ -289,9 +297,13 @@ class GameEndpoint extends Endpoint {
         session,
         updatedRoom,
         players: players,
+        sharedClues: const [],
         transaction: tx,
       );
     });
+
+    await _broadcastSnapshot(session, snapshot);
+    return snapshot;
   }
 
   /// Returns only the clues assigned to the calling room member.
@@ -323,27 +335,138 @@ class GameEndpoint extends Endpoint {
           t.roomId.equals(room.id!) & t.assignedPlayerId.equals(member.id!),
       orderBy: (t) => t.slotNumber,
     );
-    if (myAssignments.isEmpty) {
-      return [];
+    return _hydrateClues(session, myAssignments);
+  }
+
+  /// Reveals one of the calling member's secret clues on the live shared board.
+  Future<RoomSnapshot> shareClue(
+    Session session,
+    String code,
+    String playerToken,
+    int assignedClueId,
+  ) async {
+    final cleanCode = _normalizeRoomCode(code);
+
+    final result = await session.db.transaction((tx) async {
+      final room = await GameRoom.db.findFirstRow(
+        session,
+        where: (t) => t.code.equals(cleanCode),
+        lockMode: LockMode.forUpdate,
+        transaction: tx,
+      );
+
+      if (room == null) {
+        throw GameException(
+          code: 'room_not_found',
+          message: 'No room found with code $cleanCode.',
+        );
+      }
+
+      final member = await _requireMember(
+        session,
+        room.id!,
+        playerToken,
+        transaction: tx,
+      );
+
+      if (room.status == RoomStatus.finished) {
+        throw GameException(
+          code: 'room_finished',
+          message: 'This room has already finished.',
+        );
+      }
+      if (room.status != RoomStatus.playing) {
+        throw GameException(
+          code: 'game_not_playing',
+          message: 'Clues can only be shared while the mission is active.',
+        );
+      }
+
+      final assigned = await AssignedClue.db.findById(
+        session,
+        assignedClueId,
+        transaction: tx,
+      );
+      if (assigned == null || assigned.roomId != room.id) {
+        throw GameException(
+          code: 'clue_not_found',
+          message: 'That clue could not be found in this room.',
+        );
+      }
+      if (assigned.assignedPlayerId != member.id) {
+        throw GameException(
+          code: 'not_clue_owner',
+          message: 'You can only share your own secret clues.',
+        );
+      }
+
+      var changed = false;
+      if (!assigned.isShared) {
+        await AssignedClue.db.updateRow(
+          session,
+          assigned.copyWith(
+            isShared: true,
+            sharedAt: DateTime.now().toUtc(),
+          ),
+          transaction: tx,
+        );
+        changed = true;
+      }
+
+      final snapshot = await _buildSnapshot(session, room, transaction: tx);
+      return (snapshot: snapshot, changed: changed);
+    });
+
+    if (result.changed) {
+      await _broadcastSnapshot(session, result.snapshot);
+    }
+    return result.snapshot;
+  }
+
+  /// Streams the current DB state immediately and then all live room updates.
+  ///
+  /// Existing room members reconnecting with their token always receive the
+  /// latest committed state from PostgreSQL first.
+  Stream<RoomSnapshot> watchRoom(
+    Session session,
+    String code,
+    String playerToken,
+  ) async* {
+    final cleanCode = _normalizeRoomCode(code);
+    final room = await GameRoom.db.findFirstRow(
+      session,
+      where: (t) => t.code.equals(cleanCode),
+    );
+    if (room == null) {
+      throw GameException(
+        code: 'room_not_found',
+        message: 'No room found with code $cleanCode.',
+      );
     }
 
-    final clueIds = myAssignments.map((a) => a.clueId).toSet();
-    final missionClues = await MissionClue.db.find(
-      session,
-      where: (t) => t.id.inSet(clueIds),
-    );
-    final textById = {for (final c in missionClues) c.id!: c.text};
+    await _requireMember(session, room.id!, playerToken);
 
-    return [
-      for (final a in myAssignments)
-        ClueView(
-          assignedClueId: a.id!,
-          slotNumber: a.slotNumber,
-          text: textById[a.clueId] ?? '',
-          isShared: a.isShared,
-          sharedAt: a.sharedAt,
-        ),
-    ];
+    // Subscribe before loading the initial snapshot so no update is missed.
+    final updates = session.messages.createStream<RoomSnapshot>(
+      _roomChannel(room.id!),
+    );
+
+    final initialSnapshot = await _buildSnapshot(session, room);
+    yield initialSnapshot;
+
+    await for (final snapshot in updates) {
+      yield snapshot;
+    }
+  }
+
+  Future<void> _broadcastSnapshot(
+    Session session,
+    RoomSnapshot snapshot,
+  ) async {
+    await session.messages.postMessage(
+      _roomChannel(snapshot.roomId),
+      snapshot,
+    );
   }
 
   Future<RoomPlayer> _requireMember(
@@ -378,6 +501,7 @@ class GameEndpoint extends Endpoint {
     GameRoom room, {
     Mission? mission,
     List<RoomPlayer>? players,
+    List<ClueView>? sharedClues,
     Transaction? transaction,
   }) async {
     final resolvedMission =
@@ -403,6 +527,10 @@ class GameEndpoint extends Endpoint {
           transaction: transaction,
         );
 
+    final resolvedSharedClues =
+        sharedClues ??
+        await _loadSharedClues(session, room.id!, transaction: transaction);
+
     return RoomSnapshot(
       roomId: room.id!,
       code: room.code,
@@ -419,8 +547,53 @@ class GameEndpoint extends Endpoint {
           )
           .toList(),
       maxPlayers: maxPlayersPerRoom,
+      sharedClues: resolvedSharedClues,
+      totalClues: totalMissionClues,
       createdAt: room.createdAt,
     );
+  }
+
+  Future<List<ClueView>> _loadSharedClues(
+    Session session,
+    int roomId, {
+    Transaction? transaction,
+  }) async {
+    final shared = await AssignedClue.db.find(
+      session,
+      where: (t) => t.roomId.equals(roomId) & t.isShared.equals(true),
+      orderBy: (t) => t.slotNumber,
+      transaction: transaction,
+    );
+    return _hydrateClues(session, shared, transaction: transaction);
+  }
+
+  Future<List<ClueView>> _hydrateClues(
+    Session session,
+    List<AssignedClue> assignments, {
+    Transaction? transaction,
+  }) async {
+    if (assignments.isEmpty) {
+      return [];
+    }
+
+    final clueIds = assignments.map((a) => a.clueId).toSet();
+    final missionClues = await MissionClue.db.find(
+      session,
+      where: (t) => t.id.inSet(clueIds),
+      transaction: transaction,
+    );
+    final textById = {for (final c in missionClues) c.id!: c.text};
+
+    return [
+      for (final a in assignments)
+        ClueView(
+          assignedClueId: a.id!,
+          slotNumber: a.slotNumber,
+          text: textById[a.clueId] ?? '',
+          isShared: a.isShared,
+          sharedAt: a.sharedAt,
+        ),
+    ];
   }
 
   MissionSummary _toMissionSummary(Mission mission) {

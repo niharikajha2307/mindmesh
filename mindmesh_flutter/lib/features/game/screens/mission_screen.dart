@@ -7,7 +7,7 @@ import 'package:mindmesh_client/mindmesh_client.dart';
 import '../../../theme/mindmesh_theme.dart';
 import '../providers/game_providers.dart';
 
-/// Shows the mission question and only the current player's secret clue cards.
+/// Shows the mission question, live 4-slot shared board, and secret clue cards.
 class MissionScreen extends ConsumerStatefulWidget {
   const MissionScreen({super.key});
 
@@ -39,6 +39,10 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
     final currentPlayer = room.players
         .where((p) => p.id == session.playerId)
         .firstOrNull;
+    final sharedBySlot = {for (final c in room.sharedClues) c.slotNumber: c};
+    final sharedCount = room.sharedClues.length;
+    final totalClues = room.totalClues;
+    final allShared = sharedCount >= totalClues;
 
     return Scaffold(
       appBar: AppBar(
@@ -114,7 +118,40 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
                           ),
                         ),
                       ],
+                      const Spacer(),
+                      _LiveStatusPill(connected: session.isLiveConnected),
                     ],
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                if (session.errorMessage != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.wifi_off_rounded,
+                          size: 18,
+                          color: Color(0xFFF59E0B),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            session.errorMessage!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 14),
                 ],
@@ -148,6 +185,121 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
                 Row(
                   children: [
                     const Icon(
+                      Icons.dashboard_rounded,
+                      size: 20,
+                      color: MindMeshTheme.accentBlue,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Shared Board',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: allShared
+                            ? MindMeshTheme.success.withValues(alpha: 0.2)
+                            : MindMeshTheme.accentBlue.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: allShared
+                              ? MindMeshTheme.success.withValues(alpha: 0.6)
+                              : MindMeshTheme.accentBlue.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Text(
+                        '$sharedCount of $totalClues pieces found',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: allShared
+                              ? MindMeshTheme.success
+                              : MindMeshTheme.accentBlue,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: totalClues == 0 ? 0 : sharedCount / totalClues,
+                    minHeight: 8,
+                    backgroundColor: MindMeshTheme.surfaceElevated,
+                    color: allShared
+                        ? MindMeshTheme.success
+                        : MindMeshTheme.accentBlue,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                for (var slot = 1; slot <= totalClues; slot++) ...[
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    child: _BoardSlotCard(
+                      key: ValueKey('slot-$slot-${sharedBySlot[slot] != null}'),
+                      slotNumber: slot,
+                      clue: sharedBySlot[slot],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (allShared) ...[
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: MindMeshTheme.success.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: MindMeshTheme.success.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          color: MindMeshTheme.success,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'All $totalClues pieces found! Final team answer arrives in Feature 4.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 24),
+                if (session.actionError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: MindMeshTheme.danger.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: MindMeshTheme.danger.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: Text(
+                      session.actionError!,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Row(
+                  children: [
+                    const Icon(
                       Icons.lock_outline_rounded,
                       size: 20,
                       color: MindMeshTheme.accentViolet,
@@ -173,7 +325,7 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Only you can see these cards. Keep them secret until you share them on the board in Feature 3.',
+                  'Tap Share to Board to reveal a piece live on every teammate’s screen.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: MindMeshTheme.textSecondary,
                   ),
@@ -230,7 +382,7 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'With 5 players and 4 clue pieces, 4 teammates receive clues and you act as the team strategist. Watch the shared board together once Feature 3 is added!',
+                            'With 5 players and 4 clue pieces, 4 teammates share clues and you help spot the answer on the live board above!',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: MindMeshTheme.textSecondary,
@@ -243,7 +395,16 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
                   )
                 else
                   for (final clue in session.myClues) ...[
-                    _SecretClueCard(clue: clue),
+                    _SecretClueCard(
+                      clue: clue,
+                      isSharing: session.sharingClueId == clue.assignedClueId,
+                      shareDisabled:
+                          session.sharingClueId != null ||
+                          room.status != RoomStatus.playing,
+                      onShare: () => ref
+                          .read(roomSessionProvider.notifier)
+                          .shareClue(clue.assignedClueId),
+                    ),
                     const SizedBox(height: 12),
                   ],
                 const SizedBox(height: 20),
@@ -262,10 +423,134 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
   }
 }
 
+class _LiveStatusPill extends StatelessWidget {
+  const _LiveStatusPill({required this.connected});
+
+  final bool connected;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = connected ? MindMeshTheme.success : const Color(0xFFF59E0B);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            connected ? 'LIVE' : 'RECONNECTING',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BoardSlotCard extends StatelessWidget {
+  const _BoardSlotCard({
+    super.key,
+    required this.slotNumber,
+    required this.clue,
+  });
+
+  final int slotNumber;
+  final ClueView? clue;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final revealed = clue != null;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: revealed
+            ? MindMeshTheme.accentBlue.withValues(alpha: 0.14)
+            : MindMeshTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: revealed
+              ? MindMeshTheme.accentBlue.withValues(alpha: 0.6)
+              : MindMeshTheme.border,
+          width: revealed ? 1.5 : 1,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: revealed
+                  ? MindMeshTheme.accentBlue
+                  : MindMeshTheme.surfaceElevated,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '$slotNumber',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: revealed ? Colors.white : MindMeshTheme.textSecondary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: revealed
+                ? Text(
+                    clue!.text,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Waiting for piece #$slotNumber to be shared...',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: MindMeshTheme.textSecondary,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SecretClueCard extends StatelessWidget {
-  const _SecretClueCard({required this.clue});
+  const _SecretClueCard({
+    required this.clue,
+    required this.isSharing,
+    required this.shareDisabled,
+    required this.onShare,
+  });
 
   final ClueView clue;
+  final bool isSharing;
+  final bool shareDisabled;
+  final VoidCallback onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -276,19 +561,23 @@ class _SecretClueCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         gradient: LinearGradient(
           colors: [
-            MindMeshTheme.accentViolet.withValues(alpha: 0.2),
+            MindMeshTheme.accentViolet.withValues(
+              alpha: clue.isShared ? 0.1 : 0.2,
+            ),
             MindMeshTheme.surface,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         border: Border.all(
-          color: MindMeshTheme.accentViolet.withValues(alpha: 0.55),
+          color: clue.isShared
+              ? MindMeshTheme.success.withValues(alpha: 0.5)
+              : MindMeshTheme.accentViolet.withValues(alpha: 0.55),
           width: 1.4,
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
@@ -311,10 +600,14 @@ class _SecretClueCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              const Icon(
-                Icons.shield_outlined,
+              Icon(
+                clue.isShared
+                    ? Icons.check_circle_rounded
+                    : Icons.shield_outlined,
                 size: 18,
-                color: MindMeshTheme.accentViolet,
+                color: clue.isShared
+                    ? MindMeshTheme.success
+                    : MindMeshTheme.accentViolet,
               ),
             ],
           ),
@@ -326,6 +619,51 @@ class _SecretClueCard extends StatelessWidget {
               height: 1.45,
             ),
           ),
+          const SizedBox(height: 16),
+          if (clue.isShared)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: MindMeshTheme.success.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 18,
+                    color: MindMeshTheme.success,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Shared to Board',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: MindMeshTheme.success,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            FilledButton.icon(
+              onPressed: shareDisabled ? null : onShare,
+              style: FilledButton.styleFrom(
+                backgroundColor: MindMeshTheme.accentViolet,
+              ),
+              icon: isSharing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.upload_rounded),
+              label: Text(isSharing ? 'Sharing...' : 'Share to Board'),
+            ),
         ],
       ),
     );

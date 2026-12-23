@@ -1,0 +1,127 @@
+import 'package:mindmesh_server/src/game/mission_seeder.dart';
+import 'package:mindmesh_server/src/generated/protocol.dart';
+import 'package:test/test.dart';
+
+import 'test_tools/serverpod_test_tools.dart';
+
+void main() {
+  withServerpod('Given MindMesh Feature 3 live shared board', (
+    sessionBuilder,
+    endpoints,
+  ) {
+    final session = sessionBuilder.build();
+
+    setUp(() async {
+      await MissionSeeder.seed(session);
+    });
+
+    test(
+      'when sharing clues then ownership is enforced and stream updates live',
+      () async {
+        final missions = await endpoints.game.listMissions(sessionBuilder);
+        final host = await endpoints.game.createRoom(
+          sessionBuilder,
+          'Host',
+          missions.first.id,
+        );
+        final guest = await endpoints.game.joinRoom(
+          sessionBuilder,
+          host.room.code,
+          'Guest',
+        );
+        await endpoints.game.startMission(
+          sessionBuilder,
+          host.room.code,
+          host.playerToken,
+        );
+
+        final hostClues = await endpoints.game.getMyClues(
+          sessionBuilder,
+          host.room.code,
+          host.playerToken,
+        );
+
+        await expectLater(
+          endpoints.game.shareClue(
+            sessionBuilder,
+            host.room.code,
+            guest.playerToken,
+            hostClues.first.assignedClueId,
+          ),
+          throwsA(
+            isA<GameException>().having(
+              (e) => e.code,
+              'code',
+              'not_clue_owner',
+            ),
+          ),
+        );
+
+        final stream = endpoints.game.watchRoom(
+          sessionBuilder,
+          host.room.code,
+          guest.playerToken,
+        );
+        await flushEventQueue();
+
+        final events = stream.take(2).toList();
+        await endpoints.game.shareClue(
+          sessionBuilder,
+          host.room.code,
+          host.playerToken,
+          hostClues.first.assignedClueId,
+        );
+
+        final snapshots = await events;
+        expect(snapshots.first.sharedClues, isEmpty);
+        expect(snapshots.last.sharedClues, hasLength(1));
+        expect(
+          snapshots.last.sharedClues.first.slotNumber,
+          hostClues.first.slotNumber,
+        );
+      },
+    );
+
+    test('when finished room receives share then server rejects it', () async {
+      final missions = await endpoints.game.listMissions(sessionBuilder);
+      final host = await endpoints.game.createRoom(
+        sessionBuilder,
+        'Host',
+        missions.first.id,
+      );
+      await endpoints.game.joinRoom(
+        sessionBuilder,
+        host.room.code,
+        'Guest',
+      );
+      await endpoints.game.startMission(
+        sessionBuilder,
+        host.room.code,
+        host.playerToken,
+      );
+      final hostClues = await endpoints.game.getMyClues(
+        sessionBuilder,
+        host.room.code,
+        host.playerToken,
+      );
+
+      final room = await GameRoom.db.findById(session, host.room.roomId);
+      await GameRoom.db.updateRow(
+        session,
+        room!.copyWith(status: RoomStatus.finished),
+      );
+
+      await expectLater(
+        endpoints.game.shareClue(
+          sessionBuilder,
+          host.room.code,
+          host.playerToken,
+          hostClues.first.assignedClueId,
+        ),
+        throwsA(
+          isA<GameException>().having((e) => e.code, 'code', 'room_finished'),
+        ),
+      );
+    });
+  });
+}
