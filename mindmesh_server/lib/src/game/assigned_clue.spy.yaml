@@ -1,0 +1,15 @@
+class: AssignedClue
+table: assigned_clue
+fields:
+  roomId: int, relation(parent=game_room, onDelete=Cascade)
+  clueId: int, relation(parent=mission_clue, onDelete=Cascade)
+  slotNumber: int
+  assignedPlayerId: int, relation(parent=room_player, onDelete=Cascade)
+  isShared: bool, default=false
+  sharedAt: DateTime?
+indexes:
+  assigned_clue_room_slot_unique_idx:
+    fields: roomId, slotNumber
+    unique: true
+  assigned_clue_room_player_idx:
+    fields: roomId, assignedPlayerId

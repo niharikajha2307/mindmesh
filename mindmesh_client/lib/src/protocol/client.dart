@@ -12,6 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
+import 'package:mindmesh_client/src/protocol/game/clue_view.dart' as _i4i4ggv4;
 import 'package:mindmesh_client/src/protocol/game/join_room_response.dart'
     as _ipqd8wcw;
 import 'package:mindmesh_client/src/protocol/game/mission_summary.dart'
@@ -409,6 +410,32 @@ class EndpointGame extends _isc.EndpointRef {
   ) => caller.callServerEndpoint<_i6wlns7b.RoomSnapshot>(
     'game',
     'getRoomState',
+    {
+      'code': code,
+      'playerToken': playerToken,
+    },
+  );
+
+  /// Starts a lobby mission (host only, 2–5 players) and deals clues round-robin.
+  _ida.Future<_i6wlns7b.RoomSnapshot> startMission(
+    String code,
+    String playerToken,
+  ) => caller.callServerEndpoint<_i6wlns7b.RoomSnapshot>(
+    'game',
+    'startMission',
+    {
+      'code': code,
+      'playerToken': playerToken,
+    },
+  );
+
+  /// Returns only the clues assigned to the calling room member.
+  _ida.Future<List<_i4i4ggv4.ClueView>> getMyClues(
+    String code,
+    String playerToken,
+  ) => caller.callServerEndpoint<List<_i4i4ggv4.ClueView>>(
+    'game',
+    'getMyClues',
     {
       'code': code,
       'playerToken': playerToken,

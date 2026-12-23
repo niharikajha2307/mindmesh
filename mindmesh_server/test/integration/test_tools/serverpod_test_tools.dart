@@ -13,6 +13,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 import 'dart:io' as _idi;
+import 'package:mindmesh_server/src/generated/game/clue_view.dart' as _ipgerd3h;
 import 'package:mindmesh_server/src/generated/game/join_room_response.dart'
     as _iya87tff;
 import 'package:mindmesh_server/src/generated/game/mission_summary.dart'
@@ -783,6 +784,76 @@ class _GameEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_icg40dmv.RoomSnapshot>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_icg40dmv.RoomSnapshot> startMission(
+    _ist.TestSessionBuilder sessionBuilder,
+    String code,
+    String playerToken,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'game',
+            method: 'startMission',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'game',
+          methodName: 'startMission',
+          parameters: _ist.testObjectToJson({
+            'code': code,
+            'playerToken': playerToken,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_icg40dmv.RoomSnapshot>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_ipgerd3h.ClueView>> getMyClues(
+    _ist.TestSessionBuilder sessionBuilder,
+    String code,
+    String playerToken,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'game',
+            method: 'getMyClues',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'game',
+          methodName: 'getMyClues',
+          parameters: _ist.testObjectToJson({
+            'code': code,
+            'playerToken': playerToken,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_ipgerd3h.ClueView>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

@@ -1,0 +1,7 @@
+class: ClueView
+fields:
+  assignedClueId: int
+  slotNumber: int
+  text: String
+  isShared: bool
+  sharedAt: DateTime?

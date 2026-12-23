@@ -11,6 +11,7 @@
 // ignore_for_file: dead_code, unnecessary_type_check
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:mindmesh_client/src/protocol/game/clue_view.dart' as _i4i4ggv4;
 import 'package:mindmesh_client/src/protocol/game/mission_summary.dart'
     as _iqc8hfvq;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
@@ -18,6 +19,8 @@ import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'game/assigned_clue.dart' as _iyis12da;
+import 'game/clue_view.dart' as _izprtszv;
 import 'game/game_exception.dart' as _ij9ms74z;
 import 'game/game_room.dart' as _ir7xvwjm;
 import 'game/join_room_response.dart' as _ijm0tnra;
@@ -29,6 +32,8 @@ import 'game/room_player.dart' as _isuupteo;
 import 'game/room_snapshot.dart' as _im4jyw1y;
 import 'game/room_status.dart' as _iut5ah7w;
 import 'greetings/greeting.dart' as _izw8z7ou;
+export 'game/assigned_clue.dart';
+export 'game/clue_view.dart';
 export 'game/game_exception.dart';
 export 'game/game_room.dart';
 export 'game/join_room_response.dart';
@@ -55,6 +60,8 @@ class Protocol extends _isc.SerializationManager
       _isc.ProtocolDeserialization.cached(
         this,
         types: const [
+          _isc.getType<_iyis12da.AssignedClue>,
+          _isc.getType<_izprtszv.ClueView>,
           _isc.getType<_ij9ms74z.GameException>,
           _isc.getType<_ir7xvwjm.GameRoom>,
           _isc.getType<_ijm0tnra.JoinRoomResponse>,
@@ -66,6 +73,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_im4jyw1y.RoomSnapshot>,
           _isc.getType<_iut5ah7w.RoomStatus>,
           _isc.getType<_izw8z7ou.Greeting>,
+          _isc.getType<_iyis12da.AssignedClue?>,
+          _isc.getType<_izprtszv.ClueView?>,
           _isc.getType<_ij9ms74z.GameException?>,
           _isc.getType<_ir7xvwjm.GameRoom?>,
           _isc.getType<_ijm0tnra.JoinRoomResponse?>,
@@ -80,12 +89,15 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<String>>,
           _isc.getType<List<_im47g8mw.PlayerSummary>>,
           _isc.getType<List<_iqc8hfvq.MissionSummary>>,
+          _isc.getType<List<_i4i4ggv4.ClueView>>,
         ],
         modules: const [
           _iaic.Protocol.new,
           _iacc.Protocol.new,
         ],
         classNames: const [
+          'AssignedClue',
+          'ClueView',
           'GameException',
           'GameRoom',
           'JoinRoomResponse',
@@ -124,6 +136,12 @@ class Protocol extends _isc.SerializationManager
       }
     }
 
+    if (t == _iyis12da.AssignedClue) {
+      return _iyis12da.AssignedClue.fromJson(data) as T;
+    }
+    if (t == _izprtszv.ClueView) {
+      return _izprtszv.ClueView.fromJson(data) as T;
+    }
     if (t == _ij9ms74z.GameException) {
       return _ij9ms74z.GameException.fromJson(data) as T;
     }
@@ -156,6 +174,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
+    }
+    if (t == _isc.getType<_iyis12da.AssignedClue?>()) {
+      return (data != null ? _iyis12da.AssignedClue.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_izprtszv.ClueView?>()) {
+      return (data != null ? _izprtszv.ClueView.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_ij9ms74z.GameException?>()) {
       return (data != null ? _ij9ms74z.GameException.fromJson(data) : null)
@@ -209,6 +233,12 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
+    if (t == List<_i4i4ggv4.ClueView>) {
+      return (data as List)
+              .map((e) => deserialize<_i4i4ggv4.ClueView>(e))
+              .toList()
+          as T;
+    }
     final modules = deserializationMetadata.modulesForDeserialization(
       t,
       className: rawDataClassName,
@@ -224,6 +254,8 @@ class Protocol extends _isc.SerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _iyis12da.AssignedClue => 'AssignedClue',
+      _izprtszv.ClueView => 'ClueView',
       _ij9ms74z.GameException => 'GameException',
       _ir7xvwjm.GameRoom => 'GameRoom',
       _ijm0tnra.JoinRoomResponse => 'JoinRoomResponse',
@@ -249,6 +281,10 @@ class Protocol extends _isc.SerializationManager
     }
 
     switch (data) {
+      case _iyis12da.AssignedClue():
+        return 'AssignedClue';
+      case _izprtszv.ClueView():
+        return 'ClueView';
       case _ij9ms74z.GameException():
         return 'GameException';
       case _ir7xvwjm.GameRoom():
@@ -292,6 +328,12 @@ class Protocol extends _isc.SerializationManager
     var dataClassName = data['className'];
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
+    }
+    if (dataClassName == 'AssignedClue') {
+      return deserialize<_iyis12da.AssignedClue>(data['data']);
+    }
+    if (dataClassName == 'ClueView') {
+      return deserialize<_izprtszv.ClueView>(data['data']);
     }
     if (dataClassName == 'GameException') {
       return deserialize<_ij9ms74z.GameException>(data['data']);

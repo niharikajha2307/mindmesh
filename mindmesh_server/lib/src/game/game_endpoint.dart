@@ -188,6 +188,164 @@ class GameEndpoint extends Endpoint {
     return _buildSnapshot(session, room);
   }
 
+  /// Starts a lobby mission (host only, 2–5 players) and deals clues round-robin.
+  Future<RoomSnapshot> startMission(
+    Session session,
+    String code,
+    String playerToken,
+  ) async {
+    final cleanCode = _normalizeRoomCode(code);
+
+    return session.db.transaction((tx) async {
+      final room = await GameRoom.db.findFirstRow(
+        session,
+        where: (t) => t.code.equals(cleanCode),
+        lockMode: LockMode.forUpdate,
+        transaction: tx,
+      );
+
+      if (room == null) {
+        throw GameException(
+          code: 'room_not_found',
+          message: 'No room found with code $cleanCode.',
+        );
+      }
+
+      final member = await _requireMember(
+        session,
+        room.id!,
+        playerToken,
+        transaction: tx,
+      );
+
+      if (room.status == RoomStatus.finished) {
+        throw GameException(
+          code: 'room_finished',
+          message: 'This room has already finished.',
+        );
+      }
+      if (room.status != RoomStatus.lobby) {
+        throw GameException(
+          code: 'game_already_started',
+          message: 'This mission has already started.',
+        );
+      }
+      if (!member.isHost || room.hostPlayerId != member.id) {
+        throw GameException(
+          code: 'host_only',
+          message: 'Only the host can start the mission.',
+        );
+      }
+
+      final players = await RoomPlayer.db.find(
+        session,
+        where: (t) => t.roomId.equals(room.id!),
+        orderByList: (t) => [t.joinedAt.asc(), t.id.asc()],
+        transaction: tx,
+      );
+
+      if (players.length < 2 || players.length > maxPlayersPerRoom) {
+        throw GameException(
+          code: 'invalid_player_count',
+          message:
+              'Need between 2 and $maxPlayersPerRoom players to start the mission.',
+        );
+      }
+
+      final clues = await MissionClue.db.find(
+        session,
+        where: (t) => t.missionId.equals(room.missionId),
+        orderBy: (t) => t.slotNumber,
+        transaction: tx,
+      );
+      if (clues.isEmpty) {
+        throw GameException(
+          code: 'mission_clues_missing',
+          message: 'This mission has no clues configured.',
+        );
+      }
+
+      // Deal clues round-robin by join order:
+      // 2 players -> 2 each, 3 -> 2/1/1, 4 -> 1 each, 5 -> 1 each + 1 with 0.
+      final assignments = <AssignedClue>[
+        for (var i = 0; i < clues.length; i++)
+          AssignedClue(
+            roomId: room.id!,
+            clueId: clues[i].id!,
+            slotNumber: clues[i].slotNumber,
+            assignedPlayerId: players[i % players.length].id!,
+            isShared: false,
+          ),
+      ];
+      await AssignedClue.db.insert(session, assignments, transaction: tx);
+
+      final updatedRoom = await GameRoom.db.updateRow(
+        session,
+        room.copyWith(status: RoomStatus.playing),
+        transaction: tx,
+      );
+
+      return _buildSnapshot(
+        session,
+        updatedRoom,
+        players: players,
+        transaction: tx,
+      );
+    });
+  }
+
+  /// Returns only the clues assigned to the calling room member.
+  Future<List<ClueView>> getMyClues(
+    Session session,
+    String code,
+    String playerToken,
+  ) async {
+    final cleanCode = _normalizeRoomCode(code);
+    final room = await GameRoom.db.findFirstRow(
+      session,
+      where: (t) => t.code.equals(cleanCode),
+    );
+    if (room == null) {
+      throw GameException(
+        code: 'room_not_found',
+        message: 'No room found with code $cleanCode.',
+      );
+    }
+
+    final member = await _requireMember(session, room.id!, playerToken);
+    if (room.status == RoomStatus.lobby) {
+      return [];
+    }
+
+    final myAssignments = await AssignedClue.db.find(
+      session,
+      where: (t) =>
+          t.roomId.equals(room.id!) & t.assignedPlayerId.equals(member.id!),
+      orderBy: (t) => t.slotNumber,
+    );
+    if (myAssignments.isEmpty) {
+      return [];
+    }
+
+    final clueIds = myAssignments.map((a) => a.clueId).toSet();
+    final missionClues = await MissionClue.db.find(
+      session,
+      where: (t) => t.id.inSet(clueIds),
+    );
+    final textById = {for (final c in missionClues) c.id!: c.text};
+
+    return [
+      for (final a in myAssignments)
+        ClueView(
+          assignedClueId: a.id!,
+          slotNumber: a.slotNumber,
+          text: textById[a.clueId] ?? '',
+          isShared: a.isShared,
+          sharedAt: a.sharedAt,
+        ),
+    ];
+  }
+
   Future<RoomPlayer> _requireMember(
     Session session,
     int roomId,

@@ -208,34 +208,80 @@ class _WaitingRoomScreenState extends ConsumerState<WaitingRoomScreen> {
                     ),
                   ),
                 const SizedBox(height: 24),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: MindMeshTheme.surfaceElevated,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: MindMeshTheme.border),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.hourglass_top_rounded,
-                        color: MindMeshTheme.accentBlue,
+                if (session.actionError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: MindMeshTheme.danger.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: MindMeshTheme.danger.withValues(alpha: 0.5),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          session.isHost
-                              ? 'Share the 4-letter code above with your team. Starting the mission arrives in Feature 2.'
-                              : 'Waiting for the host to start the mission.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: MindMeshTheme.textSecondary,
+                    ),
+                    child: Text(
+                      session.actionError!,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (session.isHost) ...[
+                  FilledButton.icon(
+                    onPressed:
+                        enoughPlayers &&
+                            players.length <= room.maxPlayers &&
+                            !session.isStartingMission
+                        ? () => ref
+                              .read(roomSessionProvider.notifier)
+                              .startMission()
+                        : null,
+                    icon: session.isStartingMission
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.play_arrow_rounded),
+                    label: Text(
+                      session.isStartingMission
+                          ? 'Starting Mission...'
+                          : enoughPlayers
+                          ? 'Start Mission'
+                          : 'Waiting for 2+ Players',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ] else ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: MindMeshTheme.surfaceElevated,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: MindMeshTheme.border),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.hourglass_top_rounded,
+                          color: MindMeshTheme.accentBlue,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Waiting for the host to start the mission.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: MindMeshTheme.textSecondary,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
+                ],
                 OutlinedButton.icon(
                   onPressed: () =>
                       ref.read(roomSessionProvider.notifier).leaveRoom(),

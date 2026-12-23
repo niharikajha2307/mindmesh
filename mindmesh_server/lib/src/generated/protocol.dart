@@ -11,6 +11,7 @@
 // ignore_for_file: dead_code, unnecessary_type_check
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:mindmesh_server/src/generated/game/clue_view.dart' as _ipgerd3h;
 import 'package:mindmesh_server/src/generated/game/mission_summary.dart'
     as _ioahouso;
 import 'package:serverpod/protocol.dart' as _isp;
@@ -19,6 +20,8 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
+import 'game/assigned_clue.dart' as _iyis12da;
+import 'game/clue_view.dart' as _izprtszv;
 import 'game/game_exception.dart' as _ij9ms74z;
 import 'game/game_room.dart' as _ir7xvwjm;
 import 'game/join_room_response.dart' as _ijm0tnra;
@@ -30,6 +33,8 @@ import 'game/room_player.dart' as _isuupteo;
 import 'game/room_snapshot.dart' as _im4jyw1y;
 import 'game/room_status.dart' as _iut5ah7w;
 import 'greetings/greeting.dart' as _izw8z7ou;
+export 'game/assigned_clue.dart';
+export 'game/clue_view.dart';
 export 'game/game_exception.dart';
 export 'game/game_room.dart';
 export 'game/join_room_response.dart';
@@ -55,6 +60,8 @@ class Protocol extends _is.DatabaseSerializationManager
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
+          _is.getType<_iyis12da.AssignedClue>,
+          _is.getType<_izprtszv.ClueView>,
           _is.getType<_ij9ms74z.GameException>,
           _is.getType<_ir7xvwjm.GameRoom>,
           _is.getType<_ijm0tnra.JoinRoomResponse>,
@@ -66,6 +73,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_im4jyw1y.RoomSnapshot>,
           _is.getType<_iut5ah7w.RoomStatus>,
           _is.getType<_izw8z7ou.Greeting>,
+          _is.getType<_iyis12da.AssignedClue?>,
+          _is.getType<_izprtszv.ClueView?>,
           _is.getType<_ij9ms74z.GameException?>,
           _is.getType<_ir7xvwjm.GameRoom?>,
           _is.getType<_ijm0tnra.JoinRoomResponse?>,
@@ -80,6 +89,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<String>>,
           _is.getType<List<_im47g8mw.PlayerSummary>>,
           _is.getType<List<_ioahouso.MissionSummary>>,
+          _is.getType<List<_ipgerd3h.ClueView>>,
         ],
         modules: const [
           _iais.Protocol.new,
@@ -87,6 +97,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _isp.Protocol.new,
         ],
         classNames: const [
+          'AssignedClue',
+          'ClueView',
           'GameException',
           'GameRoom',
           'JoinRoomResponse',
@@ -109,6 +121,127 @@ class Protocol extends _is.DatabaseSerializationManager
   ];
 
   static List<_isp.TableDefinition> get _ownTableDefinitions => [
+    _isp.TableDefinition(
+      name: 'assigned_clue',
+      dartName: 'AssignedClue',
+      schema: 'public',
+      module: 'mindmesh',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'roomId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'clueId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'slotNumber',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'assignedPlayerId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'isShared',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
+        ),
+        _isp.ColumnDefinition(
+          name: 'sharedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'assigned_clue_fk_0',
+          columns: ['roomId'],
+          referenceTable: 'game_room',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'assigned_clue_fk_1',
+          columns: ['clueId'],
+          referenceTable: 'mission_clue',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'assigned_clue_fk_2',
+          columns: ['assignedPlayerId'],
+          referenceTable: 'room_player',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'assigned_clue_room_slot_unique_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'roomId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'slotNumber',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'assigned_clue_room_player_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'roomId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'assignedPlayerId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
     _isp.TableDefinition(
       name: 'game_room',
       dartName: 'GameRoom',
@@ -443,6 +576,12 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
+    if (t == _iyis12da.AssignedClue) {
+      return _iyis12da.AssignedClue.fromJson(data) as T;
+    }
+    if (t == _izprtszv.ClueView) {
+      return _izprtszv.ClueView.fromJson(data) as T;
+    }
     if (t == _ij9ms74z.GameException) {
       return _ij9ms74z.GameException.fromJson(data) as T;
     }
@@ -475,6 +614,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
+    }
+    if (t == _is.getType<_iyis12da.AssignedClue?>()) {
+      return (data != null ? _iyis12da.AssignedClue.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_izprtszv.ClueView?>()) {
+      return (data != null ? _izprtszv.ClueView.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_ij9ms74z.GameException?>()) {
       return (data != null ? _ij9ms74z.GameException.fromJson(data) : null)
@@ -528,6 +673,12 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_ipgerd3h.ClueView>) {
+      return (data as List)
+              .map((e) => deserialize<_ipgerd3h.ClueView>(e))
+              .toList()
+          as T;
+    }
     final modules = deserializationMetadata.modulesForDeserialization(
       t,
       className: rawDataClassName,
@@ -543,6 +694,8 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _iyis12da.AssignedClue => 'AssignedClue',
+      _izprtszv.ClueView => 'ClueView',
       _ij9ms74z.GameException => 'GameException',
       _ir7xvwjm.GameRoom => 'GameRoom',
       _ijm0tnra.JoinRoomResponse => 'JoinRoomResponse',
@@ -568,6 +721,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
+      case _iyis12da.AssignedClue():
+        return 'AssignedClue';
+      case _izprtszv.ClueView():
+        return 'ClueView';
       case _ij9ms74z.GameException():
         return 'GameException';
       case _ir7xvwjm.GameRoom():
@@ -615,6 +772,12 @@ class Protocol extends _is.DatabaseSerializationManager
     var dataClassName = data['className'];
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
+    }
+    if (dataClassName == 'AssignedClue') {
+      return deserialize<_iyis12da.AssignedClue>(data['data']);
+    }
+    if (dataClassName == 'ClueView') {
+      return deserialize<_izprtszv.ClueView>(data['data']);
     }
     if (dataClassName == 'GameException') {
       return deserialize<_ij9ms74z.GameException>(data['data']);
@@ -696,6 +859,8 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
     switch (t) {
+      case _iyis12da.AssignedClue:
+        return _iyis12da.AssignedClue.t;
       case _ir7xvwjm.GameRoom:
         return _ir7xvwjm.GameRoom.t;
       case _idnag595.Mission:

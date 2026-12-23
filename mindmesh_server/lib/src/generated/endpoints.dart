@@ -440,6 +440,56 @@ class Endpoints extends _is.EndpointDispatch {
                     params['playerToken'],
                   ),
         ),
+        'startMission': _is.MethodConnector(
+          name: 'startMission',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'playerToken': _is.ParameterDescription(
+              name: 'playerToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['game'] as _im5t12sm.GameEndpoint).startMission(
+                    session,
+                    params['code'],
+                    params['playerToken'],
+                  ),
+        ),
+        'getMyClues': _is.MethodConnector(
+          name: 'getMyClues',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'playerToken': _is.ParameterDescription(
+              name: 'playerToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['game'] as _im5t12sm.GameEndpoint).getMyClues(
+                    session,
+                    params['code'],
+                    params['playerToken'],
+                  ),
+        ),
       },
     );
     connectors['greeting'] = _is.EndpointConnector(

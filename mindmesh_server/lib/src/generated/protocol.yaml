@@ -18,5 +18,7 @@ game:
   - createRoom:
   - joinRoom:
   - getRoomState:
+  - startMission:
+  - getMyClues:
 greeting:
   - hello:
