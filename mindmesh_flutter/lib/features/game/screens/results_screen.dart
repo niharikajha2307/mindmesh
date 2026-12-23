@@ -5,8 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/mindmesh_theme.dart';
 import '../providers/game_providers.dart';
+import '../widgets/party_widgets.dart';
 
-/// Shared results screen displayed simultaneously to every room member.
+/// Shared playful results screen with confetti on win and gentle shake on miss.
 class ResultsScreen extends ConsumerWidget {
   const ResultsScreen({super.key});
 
@@ -35,216 +36,272 @@ class ResultsScreen extends ConsumerWidget {
         ? options[correctIndex]
         : 'Unavailable';
 
-    final accent = isCorrect ? MindMeshTheme.success : MindMeshTheme.danger;
+    final heroCard = PartyCard(
+      color: isCorrect ? MindMeshTheme.cardMint : MindMeshTheme.cardCoral,
+      padding: const EdgeInsets.all(24),
+      shadowOffset: 6,
+      child: Column(
+        children: [
+          Container(
+            width: 78,
+            height: 78,
+            decoration: BoxDecoration(
+              color: isCorrect
+                  ? MindMeshTheme.sunnyYellow
+                  : MindMeshTheme.coralRed,
+              shape: BoxShape.circle,
+              border: Border.all(color: MindMeshTheme.ink, width: 3),
+              boxShadow: const [
+                BoxShadow(
+                  color: MindMeshTheme.ink,
+                  offset: Offset(0, 4),
+                  blurRadius: 0,
+                ),
+              ],
+            ),
+            child: Icon(
+              isCorrect
+                  ? Icons.emoji_events_rounded
+                  : Icons.sentiment_dissatisfied_rounded,
+              size: 44,
+              color: isCorrect ? MindMeshTheme.ink : Colors.white,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            isCorrect ? 'Woohoo! Mystery Solved!' : 'Oops! Try Again!',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isCorrect
+                ? 'Dream team! You nailed ${room.mission.title} together!'
+                : 'So close on ${room.mission.title} — give the next round a shot!',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: MindMeshTheme.inkSoft,
+              height: 1.38,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Mission Results'),
+        title: const Text('Results'),
         automaticallyImplyLeading: false,
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 14),
             child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: MindMeshTheme.surfaceElevated,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: MindMeshTheme.border),
-                ),
-                child: Text(
-                  room.code,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2,
-                    color: MindMeshTheme.accentBlue,
-                  ),
-                ),
+              child: PartyBadge(
+                text: room.code,
+                background: MindMeshTheme.sunnyYellow,
+                textColor: MindMeshTheme.ink,
+                letterSpacing: 1.8,
               ),
             ),
           ),
         ],
       ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
-                    gradient: LinearGradient(
-                      colors: [
-                        accent.withValues(alpha: 0.25),
-                        MindMeshTheme.surface,
-                      ],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    border: Border.all(
-                      color: accent.withValues(alpha: 0.65),
-                      width: 1.6,
-                    ),
-                  ),
-                  child: Column(
+      body: PartyBackground(
+        child: Stack(
+          children: [
+            SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                     children: [
-                      Container(
-                        width: 68,
-                        height: 68,
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.2),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          isCorrect
-                              ? Icons.emoji_events_rounded
-                              : Icons.replay_circle_filled_rounded,
-                          size: 40,
-                          color: accent,
-                        ),
-                      ),
+                      if (isCorrect)
+                        BouncyCounter(valueKey: 'win', child: heroCard)
+                      else
+                        GentleShake(child: heroCard),
                       const SizedBox(height: 16),
-                      Text(
-                        isCorrect ? 'Mystery Solved!' : 'Try Again Next Time',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w900,
+                      if (room.players.isNotEmpty) ...[
+                        Center(
+                          child: Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              for (final p in room.players)
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    PartyAvatar(
+                                      seed: p.id,
+                                      nickname: p.nickname,
+                                      size: 42,
+                                      showCrown: p.isHost,
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      p.nickname,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      PartyCard(
+                        color: MindMeshTheme.cardYellow,
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const PartyBadge(
+                              text: 'THE QUESTION',
+                              background: MindMeshTheme.skyBlue,
+                              textColor: Colors.white,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              room.mission.question,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        isCorrect
-                            ? 'Your team pieced the clues together and cracked ${room.mission.title}.'
-                            : 'Your team submitted an answer for ${room.mission.title}, but it wasn’t quite right.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: MindMeshTheme.textSecondary,
-                          height: 1.4,
+                      const SizedBox(height: 12),
+                      _AnswerResultCard(
+                        label: 'TEAM’S GUESS',
+                        answerText: chosenText,
+                        bgColor: isCorrect
+                            ? MindMeshTheme.cardMint
+                            : MindMeshTheme.cardCoral,
+                        badgeColor: isCorrect
+                            ? MindMeshTheme.mintGreen
+                            : MindMeshTheme.coralRed,
+                        icon: isCorrect
+                            ? Icons.check_circle_rounded
+                            : Icons.cancel_rounded,
+                      ),
+                      if (!isCorrect) ...[
+                        const SizedBox(height: 12),
+                        _AnswerResultCard(
+                          label: 'RIGHT ANSWER',
+                          answerText: correctText,
+                          bgColor: MindMeshTheme.cardMint,
+                          badgeColor: MindMeshTheme.mintGreen,
+                          icon: Icons.verified_rounded,
                         ),
+                      ],
+                      if (room.sharedClues.isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        Text(
+                          'All Clue Pieces',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            shadows: const [
+                              Shadow(
+                                color: MindMeshTheme.ink,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        PartyCard(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Column(
+                            children: [
+                              for (
+                                var i = 0;
+                                i < room.sharedClues.length;
+                                i++
+                              ) ...[
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        width: 28,
+                                        height: 28,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: MindMeshTheme.sunnyYellow,
+                                          borderRadius: BorderRadius.circular(
+                                            9,
+                                          ),
+                                          border: Border.all(
+                                            color: MindMeshTheme.ink,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '${room.sharedClues[i].slotNumber}',
+                                          style: theme.textTheme.labelLarge
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          room.sharedClues[i].text,
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w500,
+                                                height: 1.38,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (i < room.sharedClues.length - 1)
+                                  const Divider(
+                                    height: 1,
+                                    thickness: 1.6,
+                                    color: Color(0xFFE2E8F0),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 22),
+                      PartyButton(
+                        label: 'Back to Home',
+                        icon: Icons.home_rounded,
+                        color: MindMeshTheme.sunnyYellow,
+                        shadowColor: MindMeshTheme.sunnyYellowDark,
+                        textColor: MindMeshTheme.ink,
+                        onPressed: () =>
+                            ref.read(roomSessionProvider.notifier).leaveRoom(),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'MISSION QUESTION',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: MindMeshTheme.accentBlue,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          room.mission.question,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _AnswerResultCard(
-                  label: 'TEAM’S CHOSEN ANSWER',
-                  answerText: chosenText,
-                  accent: accent,
-                  icon: isCorrect
-                      ? Icons.check_circle_rounded
-                      : Icons.cancel_rounded,
-                ),
-                if (!isCorrect) ...[
-                  const SizedBox(height: 12),
-                  _AnswerResultCard(
-                    label: 'CORRECT ANSWER',
-                    answerText: correctText,
-                    accent: MindMeshTheme.success,
-                    icon: Icons.verified_rounded,
-                  ),
-                ],
-                if (room.sharedClues.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  Text(
-                    'All Clue Pieces',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Card(
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < room.sharedClues.length; i++) ...[
-                          Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  width: 26,
-                                  height: 26,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: MindMeshTheme.accentBlue.withValues(
-                                      alpha: 0.2,
-                                    ),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '${room.sharedClues[i].slotNumber}',
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(
-                                          color: MindMeshTheme.accentBlue,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    room.sharedClues[i].text,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (i < room.sharedClues.length - 1)
-                            const Divider(
-                              height: 1,
-                              color: MindMeshTheme.border,
-                            ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: () =>
-                      ref.read(roomSessionProvider.notifier).leaveRoom(),
-                  icon: const Icon(Icons.home_rounded),
-                  label: const Text('Back to Home'),
-                ),
-              ],
+              ),
             ),
-          ),
+            if (isCorrect) const Positioned.fill(child: ConfettiOverlay()),
+          ],
         ),
       ),
     );
@@ -255,48 +312,43 @@ class _AnswerResultCard extends StatelessWidget {
   const _AnswerResultCard({
     required this.label,
     required this.answerText,
-    required this.accent,
+    required this.bgColor,
+    required this.badgeColor,
     required this.icon,
   });
 
   final String label;
   final String answerText;
-  final Color accent;
+  final Color bgColor;
+  final Color badgeColor;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    return PartyCard(
+      color: bgColor,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: accent.withValues(alpha: 0.55)),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: accent, size: 22),
+          Icon(icon, color: badgeColor, size: 28),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.1,
-                  ),
+                PartyBadge(
+                  text: label,
+                  background: badgeColor,
+                  textColor: Colors.white,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   answerText,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    height: 1.35,
+                    height: 1.32,
                   ),
                 ),
               ],

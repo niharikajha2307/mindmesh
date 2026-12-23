@@ -3,112 +3,147 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Shared dark navy theme with blue/violet accents for MindMesh.
+/// Bright, playful party-game theme for MindMesh.
 class MindMeshTheme {
   const MindMeshTheme._();
 
-  static const Color background = Color(0xFF0B1020);
-  static const Color surface = Color(0xFF131A33);
-  static const Color surfaceElevated = Color(0xFF1B2445);
-  static const Color border = Color(0xFF2B3763);
-  static const Color accentBlue = Color(0xFF4F8CFF);
-  static const Color accentViolet = Color(0xFF8B5CF6);
-  static const Color textPrimary = Color(0xFFF3F6FF);
-  static const Color textSecondary = Color(0xFFA7B4D6);
-  static const Color success = Color(0xFF22C55E);
-  static const Color danger = Color(0xFFEF4444);
+  // Vibrant backdrop gradient colors
+  static const Color skyTop = Color(0xFF38BDF8);
+  static const Color royalMid = Color(0xFF4F46E5);
+  static const Color indigoBottom = Color(0xFF7C3AED);
 
-  static ThemeData dark() {
-    final base = ThemeData.dark(useMaterial3: true);
-    final textTheme = GoogleFonts.plusJakartaSansTextTheme(base.textTheme)
-        .apply(
-          bodyColor: textPrimary,
-          displayColor: textPrimary,
-        );
+  // Crisp comic ink & card surfaces
+  static const Color ink = Color(0xFF1E1B4B);
+  static const Color inkSoft = Color(0xFF4C4A75);
+  static const Color cardSurface = Color(0xFFFFFFFF);
+  static const Color cardSoft = Color(0xFFF3F6FF);
+  static const Color cardYellow = Color(0xFFFFF8DB);
+  static const Color cardMint = Color(0xFFE6FFF0);
+  static const Color cardLavender = Color(0xFFF3EEFF);
+  static const Color cardCoral = Color(0xFFFFEEF0);
+
+  // Candy accents
+  static const Color sunnyYellow = Color(0xFFFFD43B);
+  static const Color sunnyYellowDark = Color(0xFFD99E00);
+  static const Color skyBlue = Color(0xFF3B82F6);
+  static const Color skyBlueDark = Color(0xFF1D4ED8);
+  static const Color berryPurple = Color(0xFF9333EA);
+  static const Color berryPurpleDark = Color(0xFF6B21A8);
+  static const Color mintGreen = Color(0xFF22C55E);
+  static const Color mintGreenDark = Color(0xFF15803D);
+  static const Color coralRed = Color(0xFFFF5A5F);
+  static const Color coralRedDark = Color(0xFFC8282D);
+  static const Color tangerine = Color(0xFFFF922B);
+  static const Color bubblePink = Color(0xFFFF66B2);
+
+  // Compatibility aliases used across existing screens
+  static const Color background = royalMid;
+  static const Color surface = cardSurface;
+  static const Color surfaceElevated = cardSoft;
+  static const Color border = ink;
+  static const Color accentBlue = skyBlue;
+  static const Color accentViolet = berryPurple;
+  static const Color textPrimary = ink;
+  static const Color textSecondary = inkSoft;
+  static const Color success = mintGreen;
+  static const Color danger = coralRed;
+
+  static ThemeData light() {
+    final base = ThemeData.light(useMaterial3: true);
+    final textTheme = GoogleFonts.fredokaTextTheme(base.textTheme).apply(
+      bodyColor: ink,
+      displayColor: ink,
+    );
 
     return base.copyWith(
-      scaffoldBackgroundColor: background,
-      colorScheme: const ColorScheme.dark(
-        primary: accentBlue,
-        secondary: accentViolet,
-        surface: surface,
-        onSurface: textPrimary,
+      scaffoldBackgroundColor: royalMid,
+      colorScheme: const ColorScheme.light(
+        primary: skyBlue,
+        secondary: berryPurple,
+        tertiary: sunnyYellow,
+        surface: cardSurface,
+        onSurface: ink,
         onPrimary: Colors.white,
         onSecondary: Colors.white,
-        error: danger,
+        error: coralRed,
         onError: Colors.white,
       ),
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: background,
-        foregroundColor: textPrimary,
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
-          color: textPrimary,
+          color: Colors.white,
+          fontSize: 22,
+          shadows: const [
+            Shadow(
+              color: Color(0x551E1B4B),
+              offset: Offset(0, 2),
+              blurRadius: 0,
+            ),
+          ],
         ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       cardTheme: CardThemeData(
-        color: surface,
+        color: cardSurface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: border),
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: ink, width: 2.8),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: surfaceElevated,
-        hintStyle: const TextStyle(color: textSecondary),
-        labelStyle: const TextStyle(color: textSecondary),
+        fillColor: cardSoft,
+        hintStyle: textTheme.bodyLarge?.copyWith(
+          color: inkSoft.withValues(alpha: 0.7),
+          fontWeight: FontWeight.w500,
+        ),
+        labelStyle: textTheme.labelLarge?.copyWith(
+          color: inkSoft,
+          fontWeight: FontWeight.w600,
+        ),
+        prefixIconColor: skyBlue,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: border),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: ink, width: 2.5),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: border),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: ink, width: 2.5),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: accentBlue, width: 1.8),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: berryPurple, width: 3.2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: danger),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: coralRed, width: 2.8),
         ),
       ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: accentBlue,
-          foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(54),
-          textStyle: textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: ink,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
         ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        behavior: SnackBarBehavior.floating,
       ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: textPrimary,
-          minimumSize: const Size.fromHeight(54),
-          side: const BorderSide(color: border, width: 1.4),
-          textStyle: textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: sunnyYellow,
       ),
     );
   }

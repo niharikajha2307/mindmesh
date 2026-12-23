@@ -10,6 +10,7 @@ import 'features/game/screens/home_screen.dart';
 import 'features/game/screens/mission_screen.dart';
 import 'features/game/screens/results_screen.dart';
 import 'features/game/screens/waiting_room_screen.dart';
+import 'features/game/widgets/party_widgets.dart';
 import 'theme/mindmesh_theme.dart';
 
 void main() async {
@@ -42,9 +43,8 @@ class MindMeshApp extends ConsumerWidget {
     return MaterialApp(
       title: 'MindMesh',
       debugShowCheckedModeBanner: false,
-      theme: MindMeshTheme.dark(),
-      darkTheme: MindMeshTheme.dark(),
-      themeMode: ThemeMode.dark,
+      theme: MindMeshTheme.light(),
+      themeMode: ThemeMode.light,
       home: home,
     );
   }
@@ -55,18 +55,31 @@ class _RestoringScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text(
-              'Rejoining your room...',
-              style: TextStyle(color: MindMeshTheme.textSecondary),
+    return Scaffold(
+      body: PartyBackground(
+        child: Center(
+          child: PartyCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3.6,
+                    color: MindMeshTheme.berryPurple,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Jumping back into your game...',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

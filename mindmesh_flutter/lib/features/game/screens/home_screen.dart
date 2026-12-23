@@ -7,10 +7,11 @@ import 'package:mindmesh_client/mindmesh_client.dart';
 
 import '../../../theme/mindmesh_theme.dart';
 import '../providers/game_providers.dart';
+import '../widgets/party_widgets.dart';
 
 enum _EntryMode { create, join }
 
-/// Entry screen where players enter a nickname and create or join a room.
+/// Playful party-game home screen to create or join a MindMesh room.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -37,13 +38,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _handleCreate(List<MissionSummary> missions) async {
     final nickname = _nicknameController.text.trim();
     if (nickname.isEmpty) {
-      setState(() => _errorMessage = 'Please enter your nickname first.');
+      setState(() => _errorMessage = 'Pick a fun nickname first!');
       return;
     }
 
     final missionId = _selectedMissionId ?? missions.firstOrNull?.id;
     if (missionId == null) {
-      setState(() => _errorMessage = 'Please select a mission first.');
+      setState(() => _errorMessage = 'Pick a mystery mission first!');
       return;
     }
 
@@ -68,11 +69,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final code = _codeController.text.trim().toUpperCase();
 
     if (nickname.isEmpty) {
-      setState(() => _errorMessage = 'Please enter your nickname first.');
+      setState(() => _errorMessage = 'Pick a fun nickname first!');
       return;
     }
     if (!RegExp(r'^[A-Z]{4}$').hasMatch(code)) {
-      setState(() => _errorMessage = 'Enter a 4-letter room code (A-Z).');
+      setState(() => _errorMessage = 'Type the 4-letter room code (A–Z)!');
       return;
     }
 
@@ -96,62 +97,96 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final missionsAsync = ref.watch(missionsProvider);
     final theme = Theme.of(context);
+    final previewName = _nicknameController.text.trim();
 
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeader(theme),
-                  const SizedBox(height: 28),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
+      body: PartyBackground(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 22,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(theme),
+                    const SizedBox(height: 22),
+                    PartyCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            'Your Nickname',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: MindMeshTheme.textSecondary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          Row(
+                            children: [
+                              PartyAvatar(
+                                seed: previewName.isEmpty ? 1 : 0,
+                                nickname: previewName.isEmpty
+                                    ? 'Friend'
+                                    : previewName,
+                                size: 46,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Your Nickname',
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    Text(
+                                      'That avatar is yours!',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: MindMeshTheme.inkSoft,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
                           TextField(
                             controller: _nicknameController,
                             textInputAction: TextInputAction.next,
                             maxLength: 24,
+                            onChanged: (_) => setState(() {}),
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                             decoration: const InputDecoration(
                               hintText: 'e.g. Aarav, Priya, Sam',
                               counterText: '',
-                              prefixIcon: Icon(Icons.person_outline_rounded),
+                              prefixIcon: Icon(Icons.face_retouching_natural),
                             ),
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 18),
                           _buildModeToggle(theme),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 18),
                           if (_mode == _EntryMode.create)
                             _buildCreateSection(theme, missionsAsync)
                           else
                             _buildJoinSection(theme),
                           if (_errorMessage != null) ...[
                             const SizedBox(height: 16),
-                            _ErrorBanner(message: _errorMessage!),
+                            GentleShake(
+                              key: ValueKey(_errorMessage),
+                              child: PartyErrorBanner(message: _errorMessage!),
+                            ),
                           ],
                         ],
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -163,38 +198,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildHeader(ThemeData theme) {
     return Column(
       children: [
-        Container(
-          width: 68,
-          height: 68,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: const LinearGradient(
-              colors: [MindMeshTheme.accentBlue, MindMeshTheme.accentViolet],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+        Transform.rotate(
+          angle: -0.05,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: MindMeshTheme.sunnyYellow,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: MindMeshTheme.ink, width: 3.2),
+              boxShadow: const [
+                BoxShadow(
+                  color: MindMeshTheme.ink,
+                  offset: Offset(0, 6),
+                  blurRadius: 0,
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.extension_rounded,
+              size: 40,
+              color: MindMeshTheme.ink,
             ),
           ),
-          child: const Icon(
-            Icons.hub_rounded,
-            size: 36,
-            color: Colors.white,
-          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Text(
           'MindMesh',
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
+          style: theme.textTheme.displaySmall?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
+            shadows: const [
+              Shadow(
+                color: MindMeshTheme.ink,
+                offset: Offset(0, 4),
+                blurRadius: 0,
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          'Here, Together · Piece clues together as a team',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: MindMeshTheme.textSecondary,
+        const SizedBox(height: 8),
+        const PartyBadge(
+          text: 'TEAM MYSTERY PARTY!',
+          background: MindMeshTheme.cardYellow,
+          textColor: MindMeshTheme.ink,
+          leading: Icon(
+            Icons.auto_awesome_rounded,
+            size: 16,
+            color: MindMeshTheme.tangerine,
           ),
         ),
       ],
@@ -203,29 +255,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildModeToggle(ThemeData theme) {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: MindMeshTheme.background,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: MindMeshTheme.border),
+        color: MindMeshTheme.cardSoft,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: MindMeshTheme.ink, width: 2.4),
       ),
       child: Row(
         children: [
           Expanded(
-            child: _ModeButton(
-              label: 'Create Room',
+            child: _ModeTab(
+              label: 'Host Game',
+              icon: Icons.celebration_rounded,
               selected: _mode == _EntryMode.create,
+              selectedColor: MindMeshTheme.skyBlue,
               onTap: () => setState(() {
                 _mode = _EntryMode.create;
                 _errorMessage = null;
               }),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Expanded(
-            child: _ModeButton(
+            child: _ModeTab(
               label: 'Join Room',
+              icon: Icons.group_add_rounded,
               selected: _mode == _EntryMode.join,
+              selectedColor: MindMeshTheme.berryPurple,
               onTap: () => setState(() {
                 _mode = _EntryMode.join;
                 _errorMessage = null;
@@ -244,17 +300,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return missionsAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.symmetric(vertical: 28),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(
+          child: CircularProgressIndicator(color: MindMeshTheme.skyBlue),
+        ),
       ),
       error: (error, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _ErrorBanner(message: formatGameError(error)),
+          PartyErrorBanner(message: formatGameError(error)),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
+          PartyOutlinedButton(
+            label: 'Try Again',
+            icon: Icons.refresh_rounded,
             onPressed: () => ref.invalidate(missionsProvider),
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Retry loading missions'),
           ),
         ],
       ),
@@ -266,23 +324,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: MindMeshTheme.surfaceElevated,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: MindMeshTheme.border),
+                  color: MindMeshTheme.cardYellow,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: MindMeshTheme.ink, width: 2.2),
                 ),
                 child: Text(
-                  'No missions are available yet. Please restart the server or tap retry.',
+                  'No mysteries found yet! Tap retry in a moment.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: MindMeshTheme.textSecondary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
+              PartyOutlinedButton(
+                label: 'Retry',
+                icon: Icons.refresh_rounded,
                 onPressed: () => ref.invalidate(missionsProvider),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Retry'),
               ),
             ],
           );
@@ -293,38 +351,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Choose a Mission',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: MindMeshTheme.textSecondary,
-                fontWeight: FontWeight.w600,
+              'Pick a Mystery',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 10),
-            for (final mission in missions) ...[
+            for (var i = 0; i < missions.length; i++) ...[
               _MissionCard(
-                mission: mission,
-                selected: mission.id == selectedId,
+                mission: missions[i],
+                index: i,
+                selected: missions[i].id == selectedId,
                 onTap: () => setState(() {
-                  _selectedMissionId = mission.id;
+                  _selectedMissionId = missions[i].id;
                   _errorMessage = null;
                 }),
               ),
               const SizedBox(height: 10),
             ],
-            const SizedBox(height: 10),
-            FilledButton.icon(
+            const SizedBox(height: 8),
+            PartyButton(
+              label: _isSubmitting ? 'Creating Room...' : 'Let’s Play!',
+              icon: Icons.rocket_launch_rounded,
+              color: MindMeshTheme.mintGreen,
+              shadowColor: MindMeshTheme.mintGreenDark,
+              isLoading: _isSubmitting,
               onPressed: _isSubmitting ? null : () => _handleCreate(missions),
-              icon: _isSubmitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.add_circle_outline_rounded),
-              label: Text(_isSubmitting ? 'Creating Room...' : 'Create Room'),
             ),
           ],
         );
@@ -338,9 +390,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       children: [
         Text(
           '4-Letter Join Code',
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: MindMeshTheme.textSecondary,
-            fontWeight: FontWeight.w600,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 8),
@@ -355,66 +406,76 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
           onSubmitted: (_) => _isSubmitting ? null : _handleJoin(),
           style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 12,
+            color: MindMeshTheme.berryPurpleDark,
           ),
           decoration: const InputDecoration(
             hintText: 'ABCD',
             counterText: '',
+            fillColor: MindMeshTheme.cardLavender,
           ),
         ),
         const SizedBox(height: 16),
-        FilledButton.icon(
+        PartyButton(
+          label: _isSubmitting ? 'Hopping In...' : 'Join the Squad!',
+          icon: Icons.login_rounded,
+          color: MindMeshTheme.berryPurple,
+          shadowColor: MindMeshTheme.berryPurpleDark,
+          isLoading: _isSubmitting,
           onPressed: _isSubmitting ? null : _handleJoin,
-          style: FilledButton.styleFrom(
-            backgroundColor: MindMeshTheme.accentViolet,
-          ),
-          icon: _isSubmitting
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: Colors.white,
-                  ),
-                )
-              : const Icon(Icons.login_rounded),
-          label: Text(_isSubmitting ? 'Joining Room...' : 'Join Room'),
         ),
       ],
     );
   }
 }
 
-class _ModeButton extends StatelessWidget {
-  const _ModeButton({
+class _ModeTab extends StatelessWidget {
+  const _ModeTab({
     required this.label,
+    required this.icon,
     required this.selected,
+    required this.selectedColor,
     required this.onTap,
   });
 
   final String label;
+  final IconData icon;
   final bool selected;
+  final Color selectedColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? MindMeshTheme.accentBlue : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : MindMeshTheme.textSecondary,
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+        decoration: BoxDecoration(
+          color: selected ? selectedColor : Colors.transparent,
+          borderRadius: BorderRadius.circular(13),
+          border: selected
+              ? Border.all(color: MindMeshTheme.ink, width: 2.2)
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: selected ? Colors.white : MindMeshTheme.inkSoft,
             ),
-          ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : MindMeshTheme.inkSoft,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -424,109 +485,101 @@ class _ModeButton extends StatelessWidget {
 class _MissionCard extends StatelessWidget {
   const _MissionCard({
     required this.mission,
+    required this.index,
     required this.selected,
     required this.onTap,
   });
 
   final MissionSummary mission;
+  final int index;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: selected
-          ? MindMeshTheme.accentBlue.withValues(alpha: 0.16)
-          : MindMeshTheme.surfaceElevated,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? MindMeshTheme.accentBlue : MindMeshTheme.border,
-              width: selected ? 1.8 : 1,
-            ),
+    final accent = index.isEven
+        ? MindMeshTheme.skyBlue
+        : MindMeshTheme.tangerine;
+    final tint = selected
+        ? (index.isEven ? MindMeshTheme.cardSoft : MindMeshTheme.cardYellow)
+        : Colors.white;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: tint,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: MindMeshTheme.ink,
+            width: selected ? 3.0 : 2.2,
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                selected
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
-                color: selected
-                    ? MindMeshTheme.accentBlue
-                    : MindMeshTheme.textSecondary,
+          boxShadow: selected
+              ? const [
+                  BoxShadow(
+                    color: MindMeshTheme.ink,
+                    offset: Offset(0, 4),
+                    blurRadius: 0,
+                  ),
+                ]
+              : const [],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: selected ? accent : MindMeshTheme.cardSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: MindMeshTheme.ink, width: 2),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      mission.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+              child: Icon(
+                index.isEven ? Icons.wifi_off_rounded : Icons.emoji_events,
+                color: selected ? Colors.white : MindMeshTheme.inkSoft,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    mission.title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      mission.question,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: MindMeshTheme.textSecondary,
-                        height: 1.35,
-                      ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    mission.question,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: MindMeshTheme.inkSoft,
+                      height: 1.35,
+                      fontWeight: FontWeight.w500,
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            if (selected)
+              const Padding(
+                padding: EdgeInsets.only(left: 6, top: 2),
+                child: Icon(
+                  Icons.check_circle_rounded,
+                  color: MindMeshTheme.mintGreen,
+                  size: 24,
                 ),
               ),
-            ],
-          ),
+          ],
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: MindMeshTheme.danger.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: MindMeshTheme.danger.withValues(alpha: 0.5)),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            color: MindMeshTheme.danger,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: MindMeshTheme.textPrimary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
