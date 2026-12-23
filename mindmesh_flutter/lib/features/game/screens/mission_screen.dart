@@ -16,6 +16,8 @@ class MissionScreen extends ConsumerStatefulWidget {
 }
 
 class _MissionScreenState extends ConsumerState<MissionScreen> {
+  int? _selectedOptionIndex;
+
   @override
   void initState() {
     super.initState();
@@ -27,6 +29,44 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
         ref.read(roomSessionProvider.notifier).loadMyClues();
       }
     });
+  }
+
+  Future<void> _confirmAndSubmit(List<String> options) async {
+    final index = _selectedOptionIndex;
+    if (index == null || index < 0 || index >= options.length) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: MindMeshTheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: MindMeshTheme.border),
+        ),
+        title: const Text('Submit Final Answer?'),
+        content: Text(
+          'Your whole team will lock in:\n\n“${options[index]}”\n\nThis finishes the room and cannot be changed.',
+          style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+            color: MindMeshTheme.textSecondary,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Confirm & Submit'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      await ref.read(roomSessionProvider.notifier).submitAnswer(index);
+    }
   }
 
   @override
@@ -250,33 +290,14 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
                   const SizedBox(height: 10),
                 ],
                 if (allShared) ...[
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: MindMeshTheme.success.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: MindMeshTheme.success.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.check_circle_rounded,
-                          color: MindMeshTheme.success,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'All $totalClues pieces found! Final team answer arrives in Feature 4.',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 10),
+                  _FinalAnswerPanel(
+                    options: room.mission.options,
+                    selectedIndex: _selectedOptionIndex,
+                    isSubmitting: session.isSubmittingAnswer,
+                    onSelect: (index) =>
+                        setState(() => _selectedOptionIndex = index),
+                    onSubmit: () => _confirmAndSubmit(room.mission.options),
                   ),
                 ],
                 const SizedBox(height: 24),
@@ -664,6 +685,137 @@ class _SecretClueCard extends StatelessWidget {
                   : const Icon(Icons.upload_rounded),
               label: Text(isSharing ? 'Sharing...' : 'Share to Board'),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FinalAnswerPanel extends StatelessWidget {
+  const _FinalAnswerPanel({
+    required this.options,
+    required this.selectedIndex,
+    required this.isSubmitting,
+    required this.onSelect,
+    required this.onSubmit,
+  });
+
+  final List<String> options;
+  final int? selectedIndex;
+  final bool isSubmitting;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: MindMeshTheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: MindMeshTheme.success.withValues(alpha: 0.6),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.check_circle_rounded,
+                color: MindMeshTheme.success,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'All pieces found! Choose the team answer',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Agree with your teammates, then any player can lock in the final answer.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: MindMeshTheme.textSecondary,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < options.length; i++) ...[
+            Material(
+              color: selectedIndex == i
+                  ? MindMeshTheme.accentBlue.withValues(alpha: 0.18)
+                  : MindMeshTheme.surfaceElevated,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: isSubmitting ? null : () => onSelect(i),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: selectedIndex == i
+                          ? MindMeshTheme.accentBlue
+                          : MindMeshTheme.border,
+                      width: selectedIndex == i ? 1.8 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        selectedIndex == i
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: selectedIndex == i
+                            ? MindMeshTheme.accentBlue
+                            : MindMeshTheme.textSecondary,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          options[i],
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 4),
+          FilledButton.icon(
+            onPressed: selectedIndex != null && !isSubmitting ? onSubmit : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: MindMeshTheme.success,
+              foregroundColor: const Color(0xFF062010),
+            ),
+            icon: isSubmitting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Color(0xFF062010),
+                    ),
+                  )
+                : const Icon(Icons.lock_rounded),
+            label: Text(
+              isSubmitting ? 'Submitting...' : 'Submit Final Answer',
+            ),
+          ),
         ],
       ),
     );

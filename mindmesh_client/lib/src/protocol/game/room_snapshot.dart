@@ -28,6 +28,10 @@ abstract class RoomSnapshot
     required this.maxPlayers,
     required this.sharedClues,
     required this.totalClues,
+    this.selectedOptionIndex,
+    this.isCorrect,
+    this.correctOptionIndex,
+    this.finishedAt,
     required this.createdAt,
   });
 
@@ -40,6 +44,10 @@ abstract class RoomSnapshot
     required int maxPlayers,
     required List<_ixy8qkkl.ClueView> sharedClues,
     required int totalClues,
+    int? selectedOptionIndex,
+    bool? isCorrect,
+    int? correctOptionIndex,
+    DateTime? finishedAt,
     required DateTime createdAt,
   }) = _RoomSnapshotImpl;
 
@@ -61,6 +69,16 @@ abstract class RoomSnapshot
         jsonSerialization['sharedClues'],
       ),
       totalClues: jsonSerialization['totalClues'] as int,
+      selectedOptionIndex: jsonSerialization['selectedOptionIndex'] as int?,
+      isCorrect: jsonSerialization['isCorrect'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['isCorrect']),
+      correctOptionIndex: jsonSerialization['correctOptionIndex'] as int?,
+      finishedAt: jsonSerialization['finishedAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(
+              jsonSerialization['finishedAt'],
+            ),
       createdAt: _isc.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
       ),
@@ -83,6 +101,14 @@ abstract class RoomSnapshot
 
   int totalClues;
 
+  int? selectedOptionIndex;
+
+  bool? isCorrect;
+
+  int? correctOptionIndex;
+
+  DateTime? finishedAt;
+
   DateTime createdAt;
 
   /// Returns a shallow copy of this [RoomSnapshot]
@@ -97,6 +123,10 @@ abstract class RoomSnapshot
     int? maxPlayers,
     List<_ixy8qkkl.ClueView>? sharedClues,
     int? totalClues,
+    int? selectedOptionIndex,
+    bool? isCorrect,
+    int? correctOptionIndex,
+    DateTime? finishedAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
   });
   @override
@@ -111,6 +141,11 @@ abstract class RoomSnapshot
       'maxPlayers': maxPlayers,
       'sharedClues': sharedClues.toJson(valueToJson: (v) => v.toJson()),
       'totalClues': totalClues,
+      if (selectedOptionIndex != null)
+        'selectedOptionIndex': selectedOptionIndex,
+      if (isCorrect != null) 'isCorrect': isCorrect,
+      if (correctOptionIndex != null) 'correctOptionIndex': correctOptionIndex,
+      if (finishedAt != null) 'finishedAt': finishedAt?.toJson(),
       'createdAt': createdAt.toJson(),
     };
   }
@@ -129,6 +164,11 @@ abstract class RoomSnapshot
         valueToJson: (v) => v.toJsonForProtocol(),
       ),
       'totalClues': totalClues,
+      if (selectedOptionIndex != null)
+        'selectedOptionIndex': selectedOptionIndex,
+      if (isCorrect != null) 'isCorrect': isCorrect,
+      if (correctOptionIndex != null) 'correctOptionIndex': correctOptionIndex,
+      if (finishedAt != null) 'finishedAt': finishedAt?.toJson(),
       'createdAt': createdAt.toJson(),
     };
   }
@@ -138,6 +178,8 @@ abstract class RoomSnapshot
     return _isc.SerializationManager.encode(this);
   }
 }
+
+class _Undefined {}
 
 class _RoomSnapshotImpl extends RoomSnapshot {
   _RoomSnapshotImpl({
@@ -149,6 +191,10 @@ class _RoomSnapshotImpl extends RoomSnapshot {
     required int maxPlayers,
     required List<_ixy8qkkl.ClueView> sharedClues,
     required int totalClues,
+    int? selectedOptionIndex,
+    bool? isCorrect,
+    int? correctOptionIndex,
+    DateTime? finishedAt,
     required DateTime createdAt,
   }) : super._(
          roomId: roomId,
@@ -159,6 +205,10 @@ class _RoomSnapshotImpl extends RoomSnapshot {
          maxPlayers: maxPlayers,
          sharedClues: sharedClues,
          totalClues: totalClues,
+         selectedOptionIndex: selectedOptionIndex,
+         isCorrect: isCorrect,
+         correctOptionIndex: correctOptionIndex,
+         finishedAt: finishedAt,
          createdAt: createdAt,
        );
 
@@ -175,6 +225,10 @@ class _RoomSnapshotImpl extends RoomSnapshot {
     int? maxPlayers,
     List<_ixy8qkkl.ClueView>? sharedClues,
     int? totalClues,
+    Object? selectedOptionIndex = _Undefined,
+    Object? isCorrect = _Undefined,
+    Object? correctOptionIndex = _Undefined,
+    DateTime? finishedAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
   }) {
     return RoomSnapshot(
@@ -187,6 +241,16 @@ class _RoomSnapshotImpl extends RoomSnapshot {
       sharedClues:
           sharedClues ?? this.sharedClues.map((e0) => e0.copyWith()).toList(),
       totalClues: totalClues ?? this.totalClues,
+      selectedOptionIndex: selectedOptionIndex is int?
+          ? selectedOptionIndex
+          : this.selectedOptionIndex,
+      isCorrect: isCorrect is bool? ? isCorrect : this.isCorrect,
+      correctOptionIndex: correctOptionIndex is int?
+          ? correctOptionIndex
+          : this.correctOptionIndex,
+      finishedAt: finishedAt is _isc.UndefinedSentinel
+          ? this.finishedAt
+          : finishedAt,
       createdAt: createdAt ?? this.createdAt,
     );
   }

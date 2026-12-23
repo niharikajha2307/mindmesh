@@ -521,6 +521,37 @@ class Endpoints extends _is.EndpointDispatch {
                     params['assignedClueId'],
                   ),
         ),
+        'submitAnswer': _is.MethodConnector(
+          name: 'submitAnswer',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'playerToken': _is.ParameterDescription(
+              name: 'playerToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'selectedOptionIndex': _is.ParameterDescription(
+              name: 'selectedOptionIndex',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['game'] as _im5t12sm.GameEndpoint).submitAnswer(
+                    session,
+                    params['code'],
+                    params['playerToken'],
+                    params['selectedOptionIndex'],
+                  ),
+        ),
         'watchRoom': _is.MethodStreamConnector(
           name: 'watchRoom',
           params: {

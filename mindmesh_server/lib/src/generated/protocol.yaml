@@ -21,6 +21,7 @@ game:
   - startMission:
   - getMyClues:
   - shareClue:
+  - submitAnswer:
   - watchRoom:
 greeting:
   - hello:

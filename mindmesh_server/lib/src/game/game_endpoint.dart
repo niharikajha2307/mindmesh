@@ -423,6 +423,119 @@ class GameEndpoint extends Endpoint {
     return result.snapshot;
   }
 
+  /// Submits the team's final answer once all 4 clues have been shared.
+  ///
+  /// Any room member can submit. Once finished, the room rejects all further
+  /// submissions and broadcasts the final result (including the correct index)
+  /// to everyone watching the room.
+  Future<RoomSnapshot> submitAnswer(
+    Session session,
+    String code,
+    String playerToken,
+    int selectedOptionIndex,
+  ) async {
+    final cleanCode = _normalizeRoomCode(code);
+
+    final snapshot = await session.db.transaction((tx) async {
+      final room = await GameRoom.db.findFirstRow(
+        session,
+        where: (t) => t.code.equals(cleanCode),
+        lockMode: LockMode.forUpdate,
+        transaction: tx,
+      );
+
+      if (room == null) {
+        throw GameException(
+          code: 'room_not_found',
+          message: 'No room found with code $cleanCode.',
+        );
+      }
+
+      await _requireMember(
+        session,
+        room.id!,
+        playerToken,
+        transaction: tx,
+      );
+
+      if (room.status == RoomStatus.finished) {
+        throw GameException(
+          code: 'room_finished',
+          message: 'This room has already finished.',
+        );
+      }
+      if (room.status != RoomStatus.playing) {
+        throw GameException(
+          code: 'game_not_playing',
+          message: 'Answers can only be submitted while the mission is active.',
+        );
+      }
+
+      final sharedClues = await _loadSharedClues(
+        session,
+        room.id!,
+        transaction: tx,
+      );
+      if (sharedClues.length < totalMissionClues) {
+        throw GameException(
+          code: 'clues_not_complete',
+          message:
+              'Share all $totalMissionClues clues before submitting an answer.',
+        );
+      }
+
+      final mission = await Mission.db.findById(
+        session,
+        room.missionId,
+        transaction: tx,
+      );
+      if (mission == null) {
+        throw GameException(
+          code: 'mission_not_found',
+          message: 'Mission data is missing for this room.',
+        );
+      }
+
+      if (selectedOptionIndex < 0 ||
+          selectedOptionIndex >= mission.options.length) {
+        throw GameException(
+          code: 'invalid_option',
+          message: 'Please select a valid answer option.',
+        );
+      }
+
+      final correctIndex = mission.correctOptionIndex;
+      if (correctIndex == null) {
+        throw GameException(
+          code: 'mission_misconfigured',
+          message: 'This mission is missing its correct answer.',
+        );
+      }
+
+      final updatedRoom = await GameRoom.db.updateRow(
+        session,
+        room.copyWith(
+          status: RoomStatus.finished,
+          selectedOptionIndex: selectedOptionIndex,
+          isCorrect: selectedOptionIndex == correctIndex,
+          finishedAt: DateTime.now().toUtc(),
+        ),
+        transaction: tx,
+      );
+
+      return _buildSnapshot(
+        session,
+        updatedRoom,
+        mission: mission,
+        sharedClues: sharedClues,
+        transaction: tx,
+      );
+    });
+
+    await _broadcastSnapshot(session, snapshot);
+    return snapshot;
+  }
+
   /// Streams the current DB state immediately and then all live room updates.
   ///
   /// Existing room members reconnecting with their token always receive the
@@ -531,6 +644,8 @@ class GameEndpoint extends Endpoint {
         sharedClues ??
         await _loadSharedClues(session, room.id!, transaction: transaction);
 
+    final isFinished = room.status == RoomStatus.finished;
+
     return RoomSnapshot(
       roomId: room.id!,
       code: room.code,
@@ -549,6 +664,13 @@ class GameEndpoint extends Endpoint {
       maxPlayers: maxPlayersPerRoom,
       sharedClues: resolvedSharedClues,
       totalClues: totalMissionClues,
+      selectedOptionIndex: isFinished ? room.selectedOptionIndex : null,
+      isCorrect: isFinished ? room.isCorrect : null,
+      // Never leak the correct answer before the room is finished.
+      correctOptionIndex: isFinished
+          ? resolvedMission.correctOptionIndex
+          : null,
+      finishedAt: isFinished ? room.finishedAt : null,
       createdAt: room.createdAt,
     );
   }

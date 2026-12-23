@@ -8,4 +8,8 @@ fields:
   maxPlayers: int
   sharedClues: List<ClueView>
   totalClues: int
+  selectedOptionIndex: int?
+  isCorrect: bool?
+  correctOptionIndex: int?
+  finishedAt: DateTime?
   createdAt: DateTime

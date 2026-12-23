@@ -17,6 +17,7 @@ class RoomSessionState {
     this.isRefreshing = false,
     this.isStartingMission = false,
     this.isLoadingClues = false,
+    this.isSubmittingAnswer = false,
     this.sharingClueId,
     this.myClues = const [],
     this.errorMessage,
@@ -32,6 +33,7 @@ class RoomSessionState {
   final bool isRefreshing;
   final bool isStartingMission;
   final bool isLoadingClues;
+  final bool isSubmittingAnswer;
   final int? sharingClueId;
   final List<ClueView> myClues;
   final String? errorMessage;
@@ -44,6 +46,7 @@ class RoomSessionState {
     bool? isRefreshing,
     bool? isStartingMission,
     bool? isLoadingClues,
+    bool? isSubmittingAnswer,
     int? sharingClueId,
     bool clearSharingClueId = false,
     List<ClueView>? myClues,
@@ -63,6 +66,7 @@ class RoomSessionState {
       isRefreshing: isRefreshing ?? this.isRefreshing,
       isStartingMission: isStartingMission ?? this.isStartingMission,
       isLoadingClues: isLoadingClues ?? this.isLoadingClues,
+      isSubmittingAnswer: isSubmittingAnswer ?? this.isSubmittingAnswer,
       sharingClueId: clearSharingClueId
           ? null
           : (sharingClueId ?? this.sharingClueId),
@@ -393,6 +397,35 @@ class RoomSessionController extends Notifier<RoomSessionState?> {
       if (latest == null || latest.playerToken != current.playerToken) return;
       state = latest.copyWith(
         clearSharingClueId: true,
+        actionError: formatGameError(error),
+      );
+    }
+  }
+
+  Future<void> submitAnswer(int selectedOptionIndex) async {
+    final current = state;
+    if (current == null || current.isSubmittingAnswer) return;
+
+    state = current.copyWith(isSubmittingAnswer: true, clearActionError: true);
+
+    try {
+      final updated = await client.game.submitAnswer(
+        current.room.code,
+        current.playerToken,
+        selectedOptionIndex,
+      );
+      final latest = state;
+      if (latest == null || latest.playerToken != current.playerToken) return;
+      state = latest.copyWith(
+        room: updated,
+        isSubmittingAnswer: false,
+        clearActionError: true,
+      );
+    } catch (error) {
+      final latest = state;
+      if (latest == null || latest.playerToken != current.playerToken) return;
+      state = latest.copyWith(
+        isSubmittingAnswer: false,
         actionError: formatGameError(error),
       );
     }

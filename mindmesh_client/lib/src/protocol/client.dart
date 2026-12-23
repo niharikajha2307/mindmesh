@@ -457,6 +457,25 @@ class EndpointGame extends _isc.EndpointRef {
     },
   );
 
+  /// Submits the team's final answer once all 4 clues have been shared.
+  ///
+  /// Any room member can submit. Once finished, the room rejects all further
+  /// submissions and broadcasts the final result (including the correct index)
+  /// to everyone watching the room.
+  _ida.Future<_i6wlns7b.RoomSnapshot> submitAnswer(
+    String code,
+    String playerToken,
+    int selectedOptionIndex,
+  ) => caller.callServerEndpoint<_i6wlns7b.RoomSnapshot>(
+    'game',
+    'submitAnswer',
+    {
+      'code': code,
+      'playerToken': playerToken,
+      'selectedOptionIndex': selectedOptionIndex,
+    },
+  );
+
   /// Streams the current DB state immediately and then all live room updates.
   ///
   /// Existing room members reconnecting with their token always receive the

@@ -8,6 +8,7 @@ import 'client.dart';
 import 'features/game/providers/game_providers.dart';
 import 'features/game/screens/home_screen.dart';
 import 'features/game/screens/mission_screen.dart';
+import 'features/game/screens/results_screen.dart';
 import 'features/game/screens/waiting_room_screen.dart';
 import 'theme/mindmesh_theme.dart';
 
@@ -32,6 +33,8 @@ class MindMeshApp extends ConsumerWidget {
       home = const HomeScreen();
     } else if (session.room.status == RoomStatus.lobby) {
       home = const WaitingRoomScreen();
+    } else if (session.room.status == RoomStatus.finished) {
+      home = const ResultsScreen();
     } else {
       home = const MissionScreen();
     }
