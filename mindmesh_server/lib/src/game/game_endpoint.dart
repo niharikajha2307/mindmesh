@@ -763,7 +763,7 @@ class GameEndpoint extends Endpoint {
       selectedOptionIndex: isFinished ? room.selectedOptionIndex : null,
       isCorrect: isFinished ? room.isCorrect : null,
       // Never leak the correct answer before the room is finished.
-      correctOptionIndex: isFinished
+      correctOptionIndex: isFinished && room.isCorrect == true
           ? resolvedMission.correctOptionIndex
           : null,
       finishedAt: isFinished ? room.finishedAt : null,

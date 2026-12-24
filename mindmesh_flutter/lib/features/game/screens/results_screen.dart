@@ -20,7 +20,6 @@ class ResultsScreen extends ConsumerWidget {
     final options = room.mission.options;
     final isCorrect = room.isCorrect ?? false;
     final selectedIndex = room.selectedOptionIndex;
-    final correctIndex = room.correctOptionIndex;
     final theme = Theme.of(context);
 
     final chosenText =
@@ -29,13 +28,6 @@ class ResultsScreen extends ConsumerWidget {
             selectedIndex < options.length
         ? options[selectedIndex]
         : 'Unknown';
-    final correctText =
-        correctIndex != null &&
-            correctIndex >= 0 &&
-            correctIndex < options.length
-        ? options[correctIndex]
-        : 'Unavailable';
-
     final heroCard = PartyCard(
       color: isCorrect ? MindMeshTheme.cardMint : MindMeshTheme.cardCoral,
       padding: const EdgeInsets.all(24),
@@ -69,7 +61,7 @@ class ResultsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            isCorrect ? 'Woohoo! Mystery Solved!' : 'Oops! Try Again!',
+            isCorrect ? 'Woohoo! Mystery Solved!' : 'Better Luck Next Time!',
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w700,
@@ -79,7 +71,7 @@ class ResultsScreen extends ConsumerWidget {
           Text(
             isCorrect
                 ? 'Dream team! You nailed ${room.mission.title} together!'
-                : 'So close on ${room.mission.title} — give the next round a shot!',
+                : 'The mystery of ${room.mission.title} is still unsolved. Look at the clues again and crack it!',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: MindMeshTheme.inkSoft,
@@ -194,16 +186,6 @@ class ResultsScreen extends ConsumerWidget {
                             ? Icons.check_circle_rounded
                             : Icons.cancel_rounded,
                       ),
-                      if (!isCorrect) ...[
-                        const SizedBox(height: 12),
-                        _AnswerResultCard(
-                          label: 'RIGHT ANSWER',
-                          answerText: correctText,
-                          bgColor: MindMeshTheme.cardMint,
-                          badgeColor: MindMeshTheme.mintGreen,
-                          icon: Icons.verified_rounded,
-                        ),
-                      ],
                       if (room.sharedClues.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         Text(
@@ -287,8 +269,10 @@ class ResultsScreen extends ConsumerWidget {
                       ],
                       const SizedBox(height: 22),
                       PartyButton(
-                        label: 'Back to Home',
-                        icon: Icons.home_rounded,
+                        label: isCorrect ? 'Back to Home' : 'Try Again',
+                        icon: isCorrect
+                            ? Icons.home_rounded
+                            : Icons.replay_rounded,
                         color: MindMeshTheme.sunnyYellow,
                         shadowColor: MindMeshTheme.sunnyYellowDark,
                         textColor: MindMeshTheme.ink,
