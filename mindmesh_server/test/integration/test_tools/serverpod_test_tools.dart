@@ -935,6 +935,41 @@ class _GameEndpoint {
     });
   }
 
+  _ida.Future<_icg40dmv.RoomSnapshot> nextRound(
+    _ist.TestSessionBuilder sessionBuilder,
+    String code,
+    String playerToken,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'game',
+            method: 'nextRound',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'game',
+          methodName: 'nextRound',
+          parameters: _ist.testObjectToJson({
+            'code': code,
+            'playerToken': playerToken,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_icg40dmv.RoomSnapshot>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Stream<_icg40dmv.RoomSnapshot> watchRoom(
     _ist.TestSessionBuilder sessionBuilder,
     String code,

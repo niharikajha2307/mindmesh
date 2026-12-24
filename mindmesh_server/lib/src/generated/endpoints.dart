@@ -552,6 +552,31 @@ class Endpoints extends _is.EndpointDispatch {
                     params['selectedOptionIndex'],
                   ),
         ),
+        'nextRound': _is.MethodConnector(
+          name: 'nextRound',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'playerToken': _is.ParameterDescription(
+              name: 'playerToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['game'] as _im5t12sm.GameEndpoint).nextRound(
+                    session,
+                    params['code'],
+                    params['playerToken'],
+                  ),
+        ),
         'watchRoom': _is.MethodStreamConnector(
           name: 'watchRoom',
           params: {

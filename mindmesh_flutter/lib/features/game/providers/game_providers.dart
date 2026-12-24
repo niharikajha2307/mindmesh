@@ -225,7 +225,8 @@ class RoomSessionController extends Notifier<RoomSessionState?> {
               clearError: true,
             );
 
-            if (enteredPlaying) {
+            if (enteredPlaying ||
+                latest.room.currentRound != snapshot.currentRound) {
               unawaited(loadMyClues());
             }
           },
@@ -299,7 +300,7 @@ class RoomSessionController extends Notifier<RoomSessionState?> {
         isRefreshing: false,
         clearError: true,
       );
-      if (enteredPlaying) {
+      if (enteredPlaying || latest.room.currentRound != updated.currentRound) {
         unawaited(loadMyClues());
       }
     } catch (error) {
@@ -338,6 +339,26 @@ class RoomSessionController extends Notifier<RoomSessionState?> {
         isStartingMission: false,
         actionError: formatGameError(error),
       );
+    }
+  }
+
+  Future<void> nextRound() async {
+    final current = state;
+    if (current == null) return;
+
+    try {
+      final updated = await client.game.nextRound(
+        current.room.code,
+        current.playerToken,
+      );
+      final latest = state;
+      if (latest == null || latest.playerToken != current.playerToken) return;
+      state = latest.copyWith(room: updated, clearActionError: true);
+      await loadMyClues();
+    } catch (error) {
+      final latest = state;
+      if (latest == null || latest.playerToken != current.playerToken) return;
+      state = latest.copyWith(actionError: formatGameError(error));
     }
   }
 

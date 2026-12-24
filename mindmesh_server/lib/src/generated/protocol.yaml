@@ -22,6 +22,7 @@ game:
   - getMyClues:
   - shareClue:
   - submitAnswer:
+  - nextRound:
   - watchRoom:
 greeting:
   - hello:

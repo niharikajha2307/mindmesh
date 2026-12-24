@@ -5,6 +5,7 @@ fields:
   missionId: int, relation(parent=mission)
   status: RoomStatus, default=lobby
   hostPlayerId: int?
+  currentRound: int, default=1
   selectedOptionIndex: int?
   isCorrect: bool?
   finishedAt: DateTime?

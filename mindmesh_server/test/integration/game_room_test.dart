@@ -19,7 +19,7 @@ void main() {
       await MissionSeeder.seed(session);
       final missions = await endpoints.game.listMissions(sessionBuilder);
 
-      expect(missions, hasLength(2));
+      expect(missions, hasLength(3));
       expect(
         missions.map((m) => m.title),
         containsAll(['The 9 PM Blackout', 'The Missing Trophy']),

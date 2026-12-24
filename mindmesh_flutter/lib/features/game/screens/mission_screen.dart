@@ -105,6 +105,31 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
     }
   }
 
+  static const _roundNames = ['The Discovery', 'The Twist', 'The Final Verdict'];
+
+  String _roundTitle(int round) =>
+      'Round $round: ${_roundNames[(round - 1).clamp(0, 2)]}';
+
+  void _announceRound(int round) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: MindMeshTheme.cardYellow,
+        title: Text(_roundTitle(round), textAlign: TextAlign.center),
+        content: const Text(
+          'New evidence has arrived. Check your secret clues!',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text("Let's go!"),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _progressCopy(int sharedCount, int totalClues) {
     final remaining = (totalClues - sharedCount).clamp(0, totalClues);
     if (sharedCount == 0) {
@@ -118,6 +143,14 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(roomSessionProvider.select((s) => s?.room.currentRound), (
+      previous,
+      next,
+    ) {
+      if (previous != null && next != null && next > previous) {
+        _announceRound(next);
+      }
+    });
     final session = ref.watch(roomSessionProvider);
     if (session == null) return const SizedBox.shrink();
 
@@ -215,6 +248,16 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
+                  ],
+                  if (room.totalRounds > 1) ...[
+                    Center(
+                      child: PartyBadge(
+                        text: _roundTitle(room.currentRound),
+                        background: MindMeshTheme.sunnyYellow,
+                        textColor: MindMeshTheme.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                   ],
                   PartyCard(
                     color: MindMeshTheme.cardYellow,
@@ -322,7 +365,23 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  if (allShared) ...[
+                  if (allShared && room.currentRound < room.totalRounds) ...[
+                    const SizedBox(height: 12),
+                    PartyButton(
+                      label: session.isHost
+                          ? 'Start Next Round'
+                          : 'Waiting for the host...',
+                      icon: Icons.arrow_forward_rounded,
+                      color: MindMeshTheme.mintGreen,
+                      shadowColor: MindMeshTheme.mintGreenDark,
+                      onPressed: session.isHost
+                          ? () => ref
+                                .read(roomSessionProvider.notifier)
+                                .nextRound()
+                          : null,
+                    ),
+                  ],
+                  if (allShared && room.currentRound >= room.totalRounds) ...[
                     const SizedBox(height: 12),
                     _FinalAnswerPanel(
                       options: room.mission.options,
@@ -436,7 +495,7 @@ class _MissionScreenState extends ConsumerState<MissionScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'With 5 players, your friends hold the 4 clues — help connect the dots on the board above!',
+                            'No secret clues for you right now. Help connect the dots on the board above!',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: MindMeshTheme.inkSoft,
@@ -602,7 +661,7 @@ class _SecretClueCard extends StatelessWidget {
           Row(
             children: [
               PartyBadge(
-                text: 'PIECE ${clue.slotNumber} OF 4',
+                text: 'PIECE ${clue.slotNumber}',
                 background: clue.isShared
                     ? MindMeshTheme.mintGreen
                     : MindMeshTheme.berryPurple,

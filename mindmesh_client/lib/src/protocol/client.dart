@@ -476,6 +476,19 @@ class EndpointGame extends _isc.EndpointRef {
     },
   );
 
+  /// Unlocks the next round (host only, after this round's clues are shared).
+  _ida.Future<_i6wlns7b.RoomSnapshot> nextRound(
+    String code,
+    String playerToken,
+  ) => caller.callServerEndpoint<_i6wlns7b.RoomSnapshot>(
+    'game',
+    'nextRound',
+    {
+      'code': code,
+      'playerToken': playerToken,
+    },
+  );
+
   /// Streams the current DB state immediately and then all live room updates.
   ///
   /// Existing room members reconnecting with their token always receive the

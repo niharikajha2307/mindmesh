@@ -47,9 +47,37 @@ class MissionSeeder {
       ],
       correctOptionIndex: 3,
     ),
+    _SeedMission(
+      slug: 'blackout-rounds',
+      title: 'Blackout: Three Rounds',
+      question:
+          'At 9:00 PM the Wi-Fi died in the Hostel and the Lab, but not in the '
+          'Library. What happened?',
+      clues: [
+        'Library Wi-Fi runs on Router R1. Hostel and Lab share Router R2.',
+        'Hostel and Lab went offline together. The Library stayed online all evening.',
+        'The outage began at exactly 9:00 PM.',
+        'The maintenance crew left the building at 8:50 PM.',
+        'The crew replaced a network cable near the Library at 8:40 PM.',
+        'The internet provider reported no faults in the area tonight.',
+        'During the outage, every light on Router R2 was dark.',
+        'A timer switches on the basement AC at 9:00 PM every night.',
+        'Router R2 and the basement AC are on the same power circuit.',
+        'That power circuit was already close to its limit before 9:00 PM.',
+        'The breaker for the basement circuit was found tripped.',
+        'With the AC off and the breaker reset, Router R2 came back on.',
+      ],
+      options: [
+        'The internet provider had an outage',
+        'Router R1 failed',
+        'A cable to the Library was cut',
+        'Router R2 lost power when the AC overloaded its circuit',
+      ],
+      correctOptionIndex: 3,
+    ),
   ];
 
-  /// Ensures both missions and their 4 clues exist in the database.
+  /// Ensures all missions and their clues exist in the database.
   static Future<void> seed(Session session) async {
     for (final seed in _missions) {
       var mission = await Mission.db.findFirstRow(

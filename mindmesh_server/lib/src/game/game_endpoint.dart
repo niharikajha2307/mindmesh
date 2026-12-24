@@ -9,6 +9,7 @@ import '../generated/protocol.dart';
 class GameEndpoint extends Endpoint {
   static const int maxPlayersPerRoom = 5;
   static const int totalMissionClues = 4;
+  static const int cluesPerRound = 4;
   static const int _roomCodeLength = 4;
   static const int _maxCodeAttempts = 20;
   static const String _codeAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -335,7 +336,11 @@ class GameEndpoint extends Endpoint {
           t.roomId.equals(room.id!) & t.assignedPlayerId.equals(member.id!),
       orderBy: (t) => t.slotNumber,
     );
-    return _hydrateClues(session, myAssignments);
+    final unlocked = room.currentRound * cluesPerRound;
+    return _hydrateClues(
+      session,
+      myAssignments.where((a) => a.slotNumber <= unlocked).toList(),
+    );
   }
 
   /// Reveals one of the calling member's secret clues on the live shared board.
@@ -397,6 +402,13 @@ class GameEndpoint extends Endpoint {
         throw GameException(
           code: 'not_clue_owner',
           message: 'You can only share your own secret clues.',
+        );
+      }
+
+      if (assigned.slotNumber > room.currentRound * cluesPerRound) {
+        throw GameException(
+          code: 'clue_locked',
+          message: 'That clue unlocks in a later round.',
         );
       }
 
@@ -476,11 +488,11 @@ class GameEndpoint extends Endpoint {
         room.id!,
         transaction: tx,
       );
-      if (sharedClues.length < totalMissionClues) {
+      final clueCount = await _countClues(session, room.missionId, tx);
+      if (sharedClues.length < clueCount) {
         throw GameException(
           code: 'clues_not_complete',
-          message:
-              'Share all $totalMissionClues clues before submitting an answer.',
+          message: 'Share all $clueCount clues before submitting an answer.',
         );
       }
 
@@ -534,6 +546,82 @@ class GameEndpoint extends Endpoint {
 
     await _broadcastSnapshot(session, snapshot);
     return snapshot;
+  }
+
+  /// Unlocks the next round (host only, after this round's clues are shared).
+  Future<RoomSnapshot> nextRound(
+    Session session,
+    String code,
+    String playerToken,
+  ) async {
+    final cleanCode = _normalizeRoomCode(code);
+
+    final snapshot = await session.db.transaction((tx) async {
+      final room = await GameRoom.db.findFirstRow(
+        session,
+        where: (t) => t.code.equals(cleanCode),
+        lockMode: LockMode.forUpdate,
+        transaction: tx,
+      );
+      if (room == null) {
+        throw GameException(
+          code: 'room_not_found',
+          message: 'No room found with code $cleanCode.',
+        );
+      }
+
+      final member = await _requireMember(
+        session,
+        room.id!,
+        playerToken,
+        transaction: tx,
+      );
+      if (!member.isHost) {
+        throw GameException(
+          code: 'host_only',
+          message: 'Only the host can start the next round.',
+        );
+      }
+      if (room.status != RoomStatus.playing) {
+        throw GameException(
+          code: 'game_not_playing',
+          message: 'The mission is not active.',
+        );
+      }
+
+      final clueCount = await _countClues(session, room.missionId, tx);
+      final shared = await _loadSharedClues(session, room.id!, transaction: tx);
+      if (room.currentRound * cluesPerRound >= clueCount) {
+        throw GameException(
+          code: 'no_more_rounds',
+          message: 'This is already the final round.',
+        );
+      }
+      if (shared.length < room.currentRound * cluesPerRound) {
+        throw GameException(
+          code: 'round_not_complete',
+          message: 'Share every clue in this round first.',
+        );
+      }
+
+      final updated = await GameRoom.db.updateRow(
+        session,
+        room.copyWith(currentRound: room.currentRound + 1),
+        transaction: tx,
+      );
+      return _buildSnapshot(session, updated, transaction: tx);
+    });
+
+    await _broadcastSnapshot(session, snapshot);
+    return snapshot;
+  }
+
+  Future<int> _countClues(Session session, int missionId, Transaction? tx) {
+    return MissionClue.db.count(
+      session,
+      where: (t) => t.missionId.equals(missionId),
+      transaction: tx,
+    );
   }
 
   /// Streams the current DB state immediately and then all live room updates.
@@ -644,6 +732,12 @@ class GameEndpoint extends Endpoint {
         sharedClues ??
         await _loadSharedClues(session, room.id!, transaction: transaction);
 
+    final clueCount = await _countClues(
+      session,
+      room.missionId,
+      transaction,
+    );
+
     final isFinished = room.status == RoomStatus.finished;
 
     return RoomSnapshot(
@@ -663,7 +757,9 @@ class GameEndpoint extends Endpoint {
           .toList(),
       maxPlayers: maxPlayersPerRoom,
       sharedClues: resolvedSharedClues,
-      totalClues: totalMissionClues,
+      totalClues: min(clueCount, room.currentRound * cluesPerRound),
+      currentRound: room.currentRound,
+      totalRounds: (clueCount / cluesPerRound).ceil(),
       selectedOptionIndex: isFinished ? room.selectedOptionIndex : null,
       isCorrect: isFinished ? room.isCorrect : null,
       // Never leak the correct answer before the room is finished.

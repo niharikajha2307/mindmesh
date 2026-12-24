@@ -21,11 +21,13 @@ abstract class GameRoom
     required this.missionId,
     _ir0hoo7j.RoomStatus? status,
     this.hostPlayerId,
+    int? currentRound,
     this.selectedOptionIndex,
     this.isCorrect,
     this.finishedAt,
     DateTime? createdAt,
   }) : status = status ?? _ir0hoo7j.RoomStatus.lobby,
+       currentRound = currentRound ?? 1,
        createdAt = createdAt ?? DateTime.now();
 
   factory GameRoom({
@@ -34,6 +36,7 @@ abstract class GameRoom
     required int missionId,
     _ir0hoo7j.RoomStatus? status,
     int? hostPlayerId,
+    int? currentRound,
     int? selectedOptionIndex,
     bool? isCorrect,
     DateTime? finishedAt,
@@ -51,6 +54,7 @@ abstract class GameRoom
               (jsonSerialization['status'] as String),
             ),
       hostPlayerId: jsonSerialization['hostPlayerId'] as int?,
+      currentRound: jsonSerialization['currentRound'] as int?,
       selectedOptionIndex: jsonSerialization['selectedOptionIndex'] as int?,
       isCorrect: jsonSerialization['isCorrect'] == null
           ? null
@@ -79,6 +83,8 @@ abstract class GameRoom
 
   int? hostPlayerId;
 
+  int currentRound;
+
   int? selectedOptionIndex;
 
   bool? isCorrect;
@@ -96,6 +102,7 @@ abstract class GameRoom
     int? missionId,
     _ir0hoo7j.RoomStatus? status,
     int? hostPlayerId,
+    int? currentRound,
     int? selectedOptionIndex,
     bool? isCorrect,
     DateTime? finishedAt = const _isc.$UndefinedDateTime(),
@@ -110,6 +117,7 @@ abstract class GameRoom
       'missionId': missionId,
       'status': status.toJson(),
       if (hostPlayerId != null) 'hostPlayerId': hostPlayerId,
+      'currentRound': currentRound,
       if (selectedOptionIndex != null)
         'selectedOptionIndex': selectedOptionIndex,
       if (isCorrect != null) 'isCorrect': isCorrect,
@@ -127,6 +135,7 @@ abstract class GameRoom
       'missionId': missionId,
       'status': status.toJson(),
       if (hostPlayerId != null) 'hostPlayerId': hostPlayerId,
+      'currentRound': currentRound,
       if (selectedOptionIndex != null)
         'selectedOptionIndex': selectedOptionIndex,
       if (isCorrect != null) 'isCorrect': isCorrect,
@@ -150,6 +159,7 @@ class _GameRoomImpl extends GameRoom {
     required int missionId,
     _ir0hoo7j.RoomStatus? status,
     int? hostPlayerId,
+    int? currentRound,
     int? selectedOptionIndex,
     bool? isCorrect,
     DateTime? finishedAt,
@@ -160,6 +170,7 @@ class _GameRoomImpl extends GameRoom {
          missionId: missionId,
          status: status,
          hostPlayerId: hostPlayerId,
+         currentRound: currentRound,
          selectedOptionIndex: selectedOptionIndex,
          isCorrect: isCorrect,
          finishedAt: finishedAt,
@@ -176,6 +187,7 @@ class _GameRoomImpl extends GameRoom {
     int? missionId,
     _ir0hoo7j.RoomStatus? status,
     Object? hostPlayerId = _Undefined,
+    int? currentRound,
     Object? selectedOptionIndex = _Undefined,
     Object? isCorrect = _Undefined,
     DateTime? finishedAt = const _isc.$UndefinedDateTime(),
@@ -187,6 +199,7 @@ class _GameRoomImpl extends GameRoom {
       missionId: missionId ?? this.missionId,
       status: status ?? this.status,
       hostPlayerId: hostPlayerId is int? ? hostPlayerId : this.hostPlayerId,
+      currentRound: currentRound ?? this.currentRound,
       selectedOptionIndex: selectedOptionIndex is int?
           ? selectedOptionIndex
           : this.selectedOptionIndex,

@@ -28,6 +28,8 @@ abstract class RoomSnapshot
     required this.maxPlayers,
     required this.sharedClues,
     required this.totalClues,
+    required this.currentRound,
+    required this.totalRounds,
     this.selectedOptionIndex,
     this.isCorrect,
     this.correctOptionIndex,
@@ -44,6 +46,8 @@ abstract class RoomSnapshot
     required int maxPlayers,
     required List<_ixy8qkkl.ClueView> sharedClues,
     required int totalClues,
+    required int currentRound,
+    required int totalRounds,
     int? selectedOptionIndex,
     bool? isCorrect,
     int? correctOptionIndex,
@@ -69,6 +73,8 @@ abstract class RoomSnapshot
         jsonSerialization['sharedClues'],
       ),
       totalClues: jsonSerialization['totalClues'] as int,
+      currentRound: jsonSerialization['currentRound'] as int,
+      totalRounds: jsonSerialization['totalRounds'] as int,
       selectedOptionIndex: jsonSerialization['selectedOptionIndex'] as int?,
       isCorrect: jsonSerialization['isCorrect'] == null
           ? null
@@ -99,6 +105,10 @@ abstract class RoomSnapshot
 
   int totalClues;
 
+  int currentRound;
+
+  int totalRounds;
+
   int? selectedOptionIndex;
 
   bool? isCorrect;
@@ -121,6 +131,8 @@ abstract class RoomSnapshot
     int? maxPlayers,
     List<_ixy8qkkl.ClueView>? sharedClues,
     int? totalClues,
+    int? currentRound,
+    int? totalRounds,
     int? selectedOptionIndex,
     bool? isCorrect,
     int? correctOptionIndex,
@@ -139,6 +151,8 @@ abstract class RoomSnapshot
       'maxPlayers': maxPlayers,
       'sharedClues': sharedClues.toJson(valueToJson: (v) => v.toJson()),
       'totalClues': totalClues,
+      'currentRound': currentRound,
+      'totalRounds': totalRounds,
       if (selectedOptionIndex != null)
         'selectedOptionIndex': selectedOptionIndex,
       if (isCorrect != null) 'isCorrect': isCorrect,
@@ -162,6 +176,8 @@ abstract class RoomSnapshot
         valueToJson: (v) => v.toJsonForProtocol(),
       ),
       'totalClues': totalClues,
+      'currentRound': currentRound,
+      'totalRounds': totalRounds,
       if (selectedOptionIndex != null)
         'selectedOptionIndex': selectedOptionIndex,
       if (isCorrect != null) 'isCorrect': isCorrect,
@@ -189,6 +205,8 @@ class _RoomSnapshotImpl extends RoomSnapshot {
     required int maxPlayers,
     required List<_ixy8qkkl.ClueView> sharedClues,
     required int totalClues,
+    required int currentRound,
+    required int totalRounds,
     int? selectedOptionIndex,
     bool? isCorrect,
     int? correctOptionIndex,
@@ -203,6 +221,8 @@ class _RoomSnapshotImpl extends RoomSnapshot {
          maxPlayers: maxPlayers,
          sharedClues: sharedClues,
          totalClues: totalClues,
+         currentRound: currentRound,
+         totalRounds: totalRounds,
          selectedOptionIndex: selectedOptionIndex,
          isCorrect: isCorrect,
          correctOptionIndex: correctOptionIndex,
@@ -223,6 +243,8 @@ class _RoomSnapshotImpl extends RoomSnapshot {
     int? maxPlayers,
     List<_ixy8qkkl.ClueView>? sharedClues,
     int? totalClues,
+    int? currentRound,
+    int? totalRounds,
     Object? selectedOptionIndex = _Undefined,
     Object? isCorrect = _Undefined,
     Object? correctOptionIndex = _Undefined,
@@ -239,6 +261,8 @@ class _RoomSnapshotImpl extends RoomSnapshot {
       sharedClues:
           sharedClues ?? this.sharedClues.map((e0) => e0.copyWith()).toList(),
       totalClues: totalClues ?? this.totalClues,
+      currentRound: currentRound ?? this.currentRound,
+      totalRounds: totalRounds ?? this.totalRounds,
       selectedOptionIndex: selectedOptionIndex is int?
           ? selectedOptionIndex
           : this.selectedOptionIndex,
